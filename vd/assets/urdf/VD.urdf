@@ -1,0 +1,1006 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="VD">
+  <link
+    name="base">
+    <inertial>
+      <origin
+        xyz="0 -0.00003402 0.06503491"
+        rpy="0 0 0" />
+      <mass
+        value="4.42384349" />
+      <inertia
+        ixx="0.02373919"
+        ixy="0"
+        ixz="0"
+        iyy="0.11143922"
+        iyz="-0.00000020"
+        izz="0.12758117" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/base.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.69804 0.69804 0.69804 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.000000 0.000000 0.065000"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.369400 0.234000 0.130000" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="RL-hip">
+    <inertial>
+      <origin
+        xyz="-0.06221753 0.00143144 0.00003847"
+        rpy="0 0 0" />
+      <mass
+        value="1.00372457" />
+      <inertia
+        ixx="0.00076576"
+        ixy="-0.00000294"
+        ixz="-0.00000016"
+        iyy="0.00125104"
+        iyz="-0.00000114"
+        izz="0.00089899" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FL-hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="-0.055500 -0.000750 0.000000"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.117000 0.061700 0.099767" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL-hip-joint"
+    type="revolute">
+    <origin
+      xyz="-0.1847 0.06 0.065"
+      rpy="0 0 0" />
+    <parent
+      link="base" />
+    <child
+      link="RL-hip" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.5235987756"
+      upper="0.5235987756"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="RL-thigh">
+    <inertial>
+      <origin
+        xyz="0.00071477 0.04441233 -0.01558361"
+        rpy="0 0 0" />
+      <mass
+        value="1.33109257" />
+      <inertia
+        ixx="0.00406540"
+        ixy="0.00004445"
+        ixz="-0.00004918"
+        iyy="0.00424763"
+        iyz="-0.00050864"
+        izz="0.00133771" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FL-thigh.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0.047 -0.006"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.116 0.095 0.128" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 0.077 -0.153"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.084 0.034 0.166" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL-thigh-joint"
+    type="revolute">
+    <origin
+      xyz="-0.065 0.0301 0"
+      rpy="0 0 0" />
+    <parent
+      link="RL-hip" />
+    <child
+      link="RL-thigh" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.3962634016"
+      upper="1.3962634016"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="RL-calf">
+    <inertial>
+      <origin
+        xyz="0.00015253 0.00280292 -0.17788538"
+        rpy="0 0 0" />
+      <mass
+        value="0.54899041" />
+      <inertia
+        ixx="0.00386331"
+        ixy="-0.00000085"
+        ixz="0.00001940"
+        iyy="0.00390008"
+        iyz="-0.00025165"
+        izz="0.00020123" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FL-calf.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.0024 -0.0065 -0.0695"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.052 0.015 0.221" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 0.002325 -0.224"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.076 0.059 0.088" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL-calf-joint"
+    type="revolute">
+    <origin
+      xyz="0 0.0828 -0.212000000000002"
+      rpy="0 0 0" />
+    <parent
+      link="RL-thigh" />
+    <child
+      link="RL-calf" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.1816615650"
+      upper="-0.7853981634"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="RL-foot">
+    <inertial>
+      <origin
+        xyz="0 0.00523971 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.20118489" />
+      <inertia
+        ixx="0.00040099"
+        ixy="0"
+        ixz="0"
+        iyy="0.00078613"
+        iyz="0"
+        izz="0.00040099" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FL-foot.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="-0.000000 0.009000 0.000000"
+        rpy="-1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07688" length="0.024" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL-foot-joint"
+    type="continuous">
+    <origin
+      xyz="0 0.01755 -0.227000000000003"
+      rpy="0 0 0" />
+    <parent
+      link="RL-calf" />
+    <child
+      link="RL-foot" />
+    <axis
+      xyz="0 1 0" />
+    <limit effort="6.47" velocity="27.873" />
+  </joint>
+  <link
+    name="RR-hip">
+    <inertial>
+      <origin
+        xyz="-0.06221753 -0.00143144 0.00003847"
+        rpy="0 0 0" />
+      <mass
+        value="1.00372457" />
+      <inertia
+        ixx="0.00076576"
+        ixy="0.00000294"
+        ixz="-0.00000016"
+        iyy="0.00125104"
+        iyz="0.00000114"
+        izz="0.00089899" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FR-hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="-0.055500 0.000750 0.000000"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.117000 0.061700 0.099767" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR-hip-joint"
+    type="revolute">
+    <origin
+      xyz="-0.1847 -0.06 0.065"
+      rpy="0 0 0" />
+    <parent
+      link="base" />
+    <child
+      link="RR-hip" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.5235987756"
+      upper="0.5235987756"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="RR-thigh">
+    <inertial>
+      <origin
+        xyz="0.00071477 -0.04441233 -0.01558361"
+        rpy="0 0 0" />
+      <mass
+        value="1.33109257" />
+      <inertia
+        ixx="0.00406540"
+        ixy="-0.00004445"
+        ixz="-0.00004918"
+        iyy="0.00424763"
+        iyz="0.00050864"
+        izz="0.00133771" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FR-thigh.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 -0.047 -0.006"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.116 0.095 0.128" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 -0.077 -0.153"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.084 0.034 0.166" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR-thigh-joint"
+    type="revolute">
+    <origin
+      xyz="-0.065 -0.0301 0"
+      rpy="0 0 0" />
+    <parent
+      link="RR-hip" />
+    <child
+      link="RR-thigh" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.3962634016"
+      upper="1.3962634016"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="RR-calf">
+    <inertial>
+      <origin
+        xyz="0.00015253 -0.00280292 -0.17788538"
+        rpy="0 0 0" />
+      <mass
+        value="0.54899041" />
+      <inertia
+        ixx="0.00386331"
+        ixy="0.00000085"
+        ixz="0.00001940"
+        iyy="0.00390008"
+        iyz="0.00025165"
+        izz="0.00020123" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FR-calf.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.0024 0.0065 -0.0695"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.052 0.015 0.221" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 -0.002325 -0.224"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.076 0.059 0.088" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR-calf-joint"
+    type="revolute">
+    <origin
+      xyz="0 -0.0828 -0.212000000000002"
+      rpy="0 0 0" />
+    <parent
+      link="RR-thigh" />
+    <child
+      link="RR-calf" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.1816615650"
+      upper="-0.7853981634"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="RR-foot">
+    <inertial>
+      <origin
+        xyz="0 -0.00523971 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.20118489" />
+      <inertia
+        ixx="0.00040099"
+        ixy="0"
+        ixz="0"
+        iyy="0.00078613"
+        iyz="0"
+        izz="0.00040099" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/FR-foot.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="-0.000000 -0.009000 0.000000"
+        rpy="-1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07688" length="0.024" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR-foot-joint"
+    type="continuous">
+    <origin
+      xyz="0 -0.01755 -0.227000000000003"
+      rpy="0 0 0" />
+    <parent
+      link="RR-calf" />
+    <child
+      link="RR-foot" />
+    <axis
+      xyz="0 1 0" />
+    <limit effort="6.47" velocity="27.873" />
+  </joint>
+  <link
+    name="FR-hip">
+    <inertial>
+      <origin
+        xyz="0.06221753 -0.00143144 0.00003847"
+        rpy="0 0 0" />
+      <mass
+        value="1.00372457" />
+      <inertia
+        ixx="0.00076576"
+        ixy="-0.00000294"
+        ixz="0.00000016"
+        iyy="0.00125104"
+        iyz="0.00000114"
+        izz="0.00089899" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RR-hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.055500 0.000750 0.000000"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.117000 0.061700 0.099767" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR-hip-joint"
+    type="revolute">
+    <origin
+      xyz="0.1847 -0.06 0.065"
+      rpy="0 0 0" />
+    <parent
+      link="base" />
+    <child
+      link="FR-hip" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.5235987756"
+      upper="0.5235987756"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="FR-thigh">
+    <inertial>
+      <origin
+        xyz="-0.00071477 -0.04441233 -0.01558361"
+        rpy="0 0 0" />
+      <mass
+        value="1.33109257" />
+      <inertia
+        ixx="0.00406540"
+        ixy="0.00004445"
+        ixz="0.00004918"
+        iyy="0.00424763"
+        iyz="0.00050864"
+        izz="0.00133771" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RR-thigh.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 -0.047 -0.006"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.116 0.095 0.128" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 -0.077 -0.153"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.084 0.034 0.166" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR-thigh-joint"
+    type="revolute">
+    <origin
+      xyz="0.065 -0.0301 0"
+      rpy="0 0 0" />
+    <parent
+      link="FR-hip" />
+    <child
+      link="FR-thigh" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.3962634016"
+      upper="1.3962634016"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="FR-calf">
+    <inertial>
+      <origin
+        xyz="-0.00015253 -0.00280292 -0.17788538"
+        rpy="0 0 0" />
+      <mass
+        value="0.54899041" />
+      <inertia
+        ixx="0.00386331"
+        ixy="-0.00000085"
+        ixz="-0.00001940"
+        iyy="0.00390008"
+        iyz="0.00025165"
+        izz="0.00020123" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RR-calf.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="-0.0024 0.0065 -0.0695"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.052 0.015 0.221" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 -0.002325 -0.224"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.076 0.059 0.088" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR-calf-joint"
+    type="revolute">
+    <origin
+      xyz="0 -0.0828 -0.212000000000002"
+      rpy="0 0 0" />
+    <parent
+      link="FR-thigh" />
+    <child
+      link="FR-calf" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.1816615650"
+      upper="-0.7853981634"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="FR-foot">
+    <inertial>
+      <origin
+        xyz="0 -0.00523971 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.20118489" />
+      <inertia
+        ixx="0.00040099"
+        ixy="0"
+        ixz="0"
+        iyy="0.00078613"
+        iyz="0"
+        izz="0.00040099" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RR-foot.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.000000 -0.009000 0.000000"
+        rpy="-1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07688" length="0.024" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR-foot-joint"
+    type="continuous">
+    <origin
+      xyz="0 -0.01755 -0.227000000000003"
+      rpy="0 0 0" />
+    <parent
+      link="FR-calf" />
+    <child
+      link="FR-foot" />
+    <axis
+      xyz="0 1 0" />
+    <limit effort="6.47" velocity="27.873" />
+  </joint>
+  <link
+    name="FL-hip">
+    <inertial>
+      <origin
+        xyz="0.06221753 0.00143144 0.00003847"
+        rpy="0 0 0" />
+      <mass
+        value="1.00372457" />
+      <inertia
+        ixx="0.00076576"
+        ixy="0.00000294"
+        ixz="0.00000016"
+        iyy="0.00125104"
+        iyz="-0.00000114"
+        izz="0.00089899" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RL-hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.055500 -0.000750 0.000000"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.117000 0.061700 0.099767" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL-hip-joint"
+    type="revolute">
+    <origin
+      xyz="0.1847 0.06 0.065"
+      rpy="0 0 0" />
+    <parent
+      link="base" />
+    <child
+      link="FL-hip" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.5235987756"
+      upper="0.5235987756"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="FL-thigh">
+    <inertial>
+      <origin
+        xyz="-0.00071478 0.04441233 -0.01558361"
+        rpy="0 0 0" />
+      <mass
+        value="1.33109257" />
+      <inertia
+        ixx="0.00406540"
+        ixy="-0.00004445"
+        ixz="0.00004918"
+        iyy="0.00424763"
+        iyz="-0.00050864"
+        izz="0.00133771" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RL-thigh.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0.047 -0.006"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.116 0.095 0.128" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 0.077 -0.153"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.084 0.034 0.166" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL-thigh-joint"
+    type="revolute">
+    <origin
+      xyz="0.065 0.0301 0"
+      rpy="0 0 0" />
+    <parent
+      link="FL-hip" />
+    <child
+      link="FL-thigh" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.3962634016"
+      upper="1.3962634016"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="FL-calf">
+    <inertial>
+      <origin
+        xyz="-0.00015253 0.00280292 -0.17788538"
+        rpy="0 0 0" />
+      <mass
+        value="0.54899041" />
+      <inertia
+        ixx="0.00386331"
+        ixy="0.00000085"
+        ixz="-0.00001940"
+        iyy="0.00390008"
+        iyz="-0.00025165"
+        izz="0.00020123" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RL-calf.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="-0.0024 -0.0065 -0.0695"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.052 0.015 0.221" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin
+        xyz="0 0.002325 -0.224"
+        rpy="0 0 0" />
+      <geometry>
+        <box size="0.076 0.059 0.088" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL-calf-joint"
+    type="revolute">
+    <origin
+      xyz="0 0.0828 -0.212000000000002"
+      rpy="0 0 0" />
+    <parent
+      link="FL-thigh" />
+    <child
+      link="FL-calf" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-2.1816615650"
+      upper="-0.7853981634"
+      effort="40"
+      velocity="16.76" />
+  </joint>
+  <link
+    name="FL-foot">
+    <inertial>
+      <origin
+        xyz="0 0.00523971 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.20118489" />
+      <inertia
+        ixx="0.00040099"
+        ixy="0"
+        ixz="0"
+        iyy="0.00078613"
+        iyz="0"
+        izz="0.00040099" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 3.141592653589793" />
+      <geometry>
+        <mesh
+          filename="package://vd_description/meshes/RL-foot.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.698039215686274 0.698039215686274 0.698039215686274 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0.000000 0.009000 0.000000"
+        rpy="-1.57079633 0 0" />
+      <geometry>
+        <cylinder radius="0.07688" length="0.024" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL-foot-joint"
+    type="continuous">
+    <origin
+      xyz="0 0.01755 -0.227000000000003"
+      rpy="0 0 0" />
+    <parent
+      link="FL-calf" />
+    <child
+      link="FL-foot" />
+    <axis
+      xyz="0 1 0" />
+    <limit effort="6.47" velocity="27.873" />
+  </joint>
+</robot>

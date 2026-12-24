@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vd-rcdog"
+version = "0.1.0"
+description = "MJLab locomotion training for parallel wheeled-quadruped robots"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "mjlab==1.6.0",
+  "mujoco==3.11.0",
+  "mujoco-warp==3.11.0",
+  "rsl-rl-lib==5.4.2",
+  "torch==2.9.1",
+  "tensorboard==2.21.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["common*", "vd*", "m3*", "deploy*"]
+
+[tool.setuptools.package-data]
+common = ["maps/*.xml"]
+vd = ["assets/urdf/*.urdf", "assets/meshes/*.STL", "maps/*.xml"]
+m3 = ["assets/urdf/*.urdf", "assets/meshes/*.STL", "config/*.yaml"]
