@@ -8,7 +8,7 @@ class RetainOriginal:
     mirror_loss_coeff = 1.
 
     def __init__(self, symmetry, source, device):
-        from ..deploy.policy import Actor
+        from ...runtime.deploy.policy import Actor
         self.symmetry = symmetry
         self.teacher = Actor(source).to(device).requires_grad_(False)
 

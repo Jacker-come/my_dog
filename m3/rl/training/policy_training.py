@@ -4,7 +4,7 @@ from mjlab.managers import RewardTermCfg
 from .balance import configure_balance
 from ...env.locomotion.driving import requested_command
 from ...env.locomotion.hybrid import wheel_centers_body
-from .precision import reference
+from .reference import reference
 
 
 def landed_stride(env):

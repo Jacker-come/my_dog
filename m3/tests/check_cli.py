@@ -9,6 +9,7 @@ from m3.rl import cli
 
 def test_flags():
     cases = [
+        (['--m3-v31', '--env.scene.num-envs', '4'], ['--env.scene.num-envs', '4']),
         (['--m3-v30', '--env.scene.num-envs', '4'], ['--env.scene.num-envs', '4']),
         (['--m3-v29', '--x', '1'], ['--x', '1']),
         (['--m3-v28'], []),
@@ -22,6 +23,10 @@ def test_flags():
         assert out == expected, (args, out, expected)
         assert callable(configure)
     for args in (
+        ['--m3-v31', '--m3-v30'],
+        ['--m3-v31', '--m3-v25'],
+        ['--m3-v31', '--m3-policy-only'],
+        ['--m3-v31', '--m3-balance'],
         ['--m3-v30', '--m3-v29'],
         ['--m3-v30', '--m3-v25'],
         ['--m3-v25', '--m3-policy-only'],

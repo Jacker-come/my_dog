@@ -2,7 +2,7 @@
 import torch
 from mjlab.managers import RewardTermCfg
 from mjlab.tasks.velocity import mdp as velocity
-from ..training.precision import reference
+from ..training.reference import reference
 from .precision_v28 import SelectiveTeacher, component, configure_v28, tracking
 
 

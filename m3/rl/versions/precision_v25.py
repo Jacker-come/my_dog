@@ -5,7 +5,7 @@ from mjlab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
 from ...env.locomotion.driving import COMMAND
 from ...env.locomotion.hybrid import nominal_wheel_xy, wheel_centers_body
 from ..training.policy_training import configure_policy_training
-from ..training.precision import reference
+from ..training.reference import reference
 from ...spec.robot import FRONT_WHEEL_X, REAR_WHEEL_X
 
 

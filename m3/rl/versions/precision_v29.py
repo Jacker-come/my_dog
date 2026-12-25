@@ -3,7 +3,7 @@ import torch
 from mjlab.managers import RewardTermCfg
 from mjlab.tasks.velocity import mdp as velocity
 from .precision_v28 import configure_v28, tracking, component
-from ..training.precision import reference
+from ..training.reference import reference
 from ...env.locomotion.hybrid import nominal_wheel_xy, wheel_centers_body
 
 

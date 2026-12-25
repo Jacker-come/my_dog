@@ -7,6 +7,7 @@ from mjlab.rl import RslRlVecEnvWrapper
 
 from ..replay.symmetry import MirrorSymmetry
 from ..scene.terms import COMMAND
+from ..scene.terrain import _has_stairs
 
 
 def _bad_rows(observations, num_envs: int) -> torch.Tensor:
@@ -39,12 +40,18 @@ class MirrorRollout(RslRlVecEnvWrapper):
         self._refresh()
         return self.symmetry.mirror_observation(obs)
 
+    def _with_loss_mask(self, obs):
+        if not getattr(self.unwrapped.cfg, "train_loss_mask", False):
+            return obs
+        obs["loss_mask"] = _has_stairs(self.unwrapped).float().unsqueeze(1)
+        return obs
+
     def get_observations(self):
-        return self._mirror_obs(super().get_observations())
+        return self._with_loss_mask(self._mirror_obs(super().get_observations()))
 
     def reset(self):
         obs, extras = super().reset()
-        return self._mirror_obs(obs), extras
+        return self._with_loss_mask(self._mirror_obs(obs)), extras
 
     def step(self, actions: torch.Tensor):
         if self.symmetry is not None:
@@ -75,7 +82,7 @@ class RobotRollout(MirrorRollout):
             extras["time_outs"] = extras["time_outs"] & ~failed_physics
         invalid = _bad_rows(obs, self.num_envs) | ~torch.isfinite(rewards)
         if not invalid.any():
-            return self._mirror_obs(obs), rewards, dones, extras
+            return self._with_loss_mask(self._mirror_obs(obs)), rewards, dones, extras
 
         ids = invalid.nonzero(as_tuple=False).flatten()
         if ids.numel() > max(1, int(self.num_envs * 0.02)):
@@ -104,4 +111,4 @@ class RobotRollout(MirrorRollout):
         rewards[ids] = -1.0
         dones[ids] = 1
         extras["log"]["Diagnostics/late_nonfinite_resets"] = ids.numel()
-        return self._mirror_obs(obs), rewards, dones, extras
+        return self._with_loss_mask(self._mirror_obs(obs)), rewards, dones, extras

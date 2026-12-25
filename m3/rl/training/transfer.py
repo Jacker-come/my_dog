@@ -3,10 +3,9 @@ import torch
 from mjlab.managers import RewardTermCfg
 from common.scene.terrain import FIRST_EDGE, TREAD, _course_coordinates
 from ...runtime.deploy.motion import RISE_SECONDS
-from .crest import end_course, narrow
 from ...env.locomotion.driving import COMMAND
-from .precision import reference
-from .proprio import Legs, Wheels, LegCfg, WheelCfg
+from .reference import reference
+from .actions import Legs, Wheels, LegCfg, WheelCfg
 
 
 class Handover:
@@ -97,6 +96,7 @@ def stair_support(env):
 
 
 def finish(env):
+    from .crest import end_course, narrow
     end_course(env)
     s = env.stair_progress
     # Moving runs used to end after three samples, concealing immediate rollback.

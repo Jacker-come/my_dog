@@ -4,9 +4,10 @@
 
 | 用途 | 文件 |
 |---|---|
-| V30 训练与评估说明 | [V30.md](m3/docs/V30.md) |
-| 启动训练 | [train_v30.sh](m3/scripts/train_v30.sh) |
-| V30 奖励与 V27 教师 | [precision_v30.py](m3/rl/versions/precision_v30.py) |
+| V31 平地步态重训与楼梯保持 | [V31.md](m3/docs/V31.md) |
+| V31 启动训练 | [train_v31.sh](m3/scripts/train_v31.sh) |
+| V31 奖励与楼梯教师 | [precision_v31.py](m3/rl/versions/precision_v31.py) |
+| V30 历史训练与评估说明 | [V30.md](m3/docs/V30.md) |
 | 回放与传感器仿真 | [common/cli/play.py](common/cli/play.py) 和 [m3/scripts/simulate.py](m3/scripts/simulate.py) |
 | 六方向、静止和楼梯回归 | [evaluate.py](m3/scripts/evaluate.py) |
 | 旧版训练入口 | [m3/scripts/history/](m3/scripts/history/) 中的 V25 至 V29 脚本 |
@@ -21,7 +22,7 @@ V30 沿用部分早期版本的训练和测试代码。清理旧文件时应检�
 - `m3/spec/robot.py` 定义机器人模型和执行器，`m3/env/task.py` 组装环境，`m3/registry.py` 注册任务，`m3/play.py` 负责回放。
 - `m3/env/locomotion/` 包含速度指令、轮腿接触、坡道、楼梯和停车相关逻辑。
 - `m3/rl/training/` 包含环境配置、训练器和损失函数。`m3/rl/pair_training.py` 保留原有镜像函数的导入路径。
-- `m3/rl/versions/` 按版本存放配置。V30 调用 V28，V28 调用 V25。对应说明见 `m3/docs/`。
+- `m3/rl/versions/` 按版本存放配置。V31 为独立配置，不调用旧版配置链；V25-V30 旧链路保留用于复现。对应说明见 `m3/docs/`。
 - `m3/runtime/deploy/` 是 M3 的部署架构：策略加载、历史观测、状态机、传感器估计、独立 MuJoCo 控制和 `jetson/` 实机与影子链路。
 - `m3/assets/` 存放 URDF 和网格，`m3/spec/constants.py` 存放训练与部署共用的机器人/控制常量，`m3/config/base.yaml` 是硬件映射配置模板。
 - `m3/scripts/` 存放 M3 专用启动、导出、仿真、评估、Jetson 打包和历史训练脚本。
@@ -78,13 +79,14 @@ M3 训练和回放默认直接学习左右两个方向，不再启用镜像映�
 
 ## 验证
 
-M3 的 V30 自动回归入口是 `m3/scripts/evaluate.py`，它依赖 `m3/tests/bench_v28.py`、`m3/tests/bench_crest.py` 和 `m3/tests/check_motion.py`。单元检查与专项评估：
+M3 的 V30/V31 自动回归入口是 `m3/scripts/evaluate.py`，它依赖 `m3/tests/bench_v28.py`、`m3/tests/bench_crest.py` 和 `m3/tests/check_motion.py`。单元检查与专项评估：
 
 ```bash
 P=../unitree_rl_mjlab/.venv/bin/python
 "$P" m3/tests/check_v28.py
 "$P" m3/tests/check_v29.py
 "$P" m3/tests/check_v30.py
+"$P" m3/tests/check_v31.py
 "$P" m3/tests/check_cli.py
 "$P" m3/tests/check_deploy_pack.py
 "$P" m3/scripts/evaluate.py <检查点>

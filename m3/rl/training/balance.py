@@ -2,7 +2,7 @@
 import torch
 from mjlab.managers import RewardTermCfg
 from ...env.locomotion.hybrid import wheel_centers_body
-from .precision import reference
+from .reference import reference
 from ...env.locomotion.driving import requested_command
 from .transfer import configure_transfer
 
@@ -13,7 +13,7 @@ class RetainManeuvers:
     mirror_loss_coeff = 1.
 
     def __init__(self, symmetry, source, device):
-        from ..deploy.policy import Actor
+        from ...runtime.deploy.policy import Actor
         self.symmetry = symmetry
         self.teacher = Actor(source).to(device).requires_grad_(False)
         if self.teacher.rolling is not None:

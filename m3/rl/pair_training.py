@@ -51,6 +51,8 @@ def reflect(env, obs=None, actions=None):
     if obs is not None:
         mirrored = obs.clone()
         for group in obs.keys():
+            if group not in maps:
+                continue
             idx, sign = maps[group]
             mirrored[group] = obs[group].index_select(-1, idx) * sign
         obs = torch.cat((obs, mirrored), dim=0)

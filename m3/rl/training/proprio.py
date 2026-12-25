@@ -1,8 +1,6 @@
 """V13: blind policy, privileged contact supervision, deployment-like targets."""
 from copy import deepcopy
 import torch
-from mjlab.envs.mdp.actions.actions import (JointPositionAction, JointVelocityAction,
-    JointPositionActionCfg, JointVelocityActionCfg)
 from mjlab.managers import RewardTermCfg
 from common.scene.terrain import _mask
 from ...env.locomotion.driving import COMMAND, requested_command, M3VelocityCommand, M3VelocityCommandCfg
@@ -10,6 +8,7 @@ from ...env.locomotion.hybrid import (wheel_centers_body, nominal_wheel_xy, cont
                      _phase, _step_targets, _stepping, turn_threshold)
 from ...spec.robot import LEG_ACTION_SCALE, WHEEL_TARGET_LIMIT, WHEEL_RADIUS
 from ..pair_training import M3BlindRunner
+from .actions import LegCfg, Legs, WheelCfg, Wheels
 
 class ProprioRunner(M3BlindRunner):
     def __init__(self,*args,**kwargs):
@@ -26,43 +25,6 @@ class ProprioRunner(M3BlindRunner):
 
 def reserved(env):
     return torch.zeros((env.num_envs,4),device=env.device)
-
-class Filter:
-    def __init__(self,cfg,env):
-        super().__init__(cfg,env)
-        self.sent=torch.zeros_like(self._raw_actions)
-        self.goal=self.sent.clone()
-        self.leg=isinstance(self,JointPositionAction)
-        self.delta=(6. if self.leg else 50.)*env.physics_dt
-        if self.leg:
-            self.hips=[i for i,n in enumerate(self.target_names) if '_hip_' in n]
-            assert len(self.hips)==4
-
-    def reset(self,env_ids=None):
-        super().reset(env_ids)
-        self.sent[env_ids]=0
-        self.goal[env_ids]=0
-
-    def process_actions(self,actions):
-        super().process_actions(actions)
-        goal=self._processed_actions-self._offset
-        if self.leg:
-            goal[:,self.hips]=goal[:,self.hips].clamp(-.30,.30)
-            self.goal.lerp_(goal,.65)
-        else:
-            self.goal.copy_(goal)
-
-    def apply_actions(self):
-        self.sent.add_((self.goal-self.sent).clamp(-self.delta,self.delta))
-        self._processed_actions=self.sent+self._offset
-        super().apply_actions()
-
-class Legs(Filter,JointPositionAction): pass
-class Wheels(Filter,JointVelocityAction): pass
-class LegCfg(JointPositionActionCfg):
-    def build(self,env): return Legs(self,env)
-class WheelCfg(JointVelocityActionCfg):
-    def build(self,env): return Wheels(self,env)
 
 def executed(env):
     term=env.action_manager.get_term

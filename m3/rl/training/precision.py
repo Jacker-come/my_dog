@@ -3,7 +3,8 @@ import torch
 from mjlab.managers import RewardTermCfg
 from .crest import CrestCfg, CrestJoystick, CrestRunner, crest_env
 from ...env.locomotion.driving import COMMAND
-from .maneuver import score, TURN
+from .maneuver import TURN
+from .reference import Reference, reference
 from ...env.locomotion.hybrid import contact_observation
 from ...spec.robot import robot_spec, LEG_JOINTS, WHEEL_HALF_TRACK, WHEEL_RADIUS
 
@@ -15,9 +16,18 @@ class PrecisionRunner(CrestRunner):
 
     def __init__(self, env, train_cfg, log_dir=None, device="cpu"):
         super().__init__(env, train_cfg, log_dir, device)
+        self.v31 = "v31_straight_posture" in env.unwrapped.cfg.rewards
         self.v28 = "verified_stride" in env.unwrapped.cfg.rewards
         self.v30 = "directed_motion" in env.unwrapped.cfg.rewards
-        if self.v30:
+        if self.v31:
+            from ..versions.precision_v31 import StairTeacher
+            source = train_cfg.get("teacher_actor")
+            if not source:
+                raise ValueError("V31 requires --agent.teacher-actor for stair preservation")
+            self.alg.get_policy().obs_normalizer.until = 0
+            self.alg.symmetry = StairTeacher(self.alg.symmetry, source, device, env.unwrapped)
+            print("[M3] V31 flat retraining with stair-only teacher and pair gait")
+        elif self.v30:
             from ..versions.precision_v30 import FullTeacher
             self.alg.get_policy().obs_normalizer.until = 0
             self.alg.symmetry = FullTeacher(self.alg.symmetry, train_cfg["teacher_actor"], device, env.unwrapped)
@@ -51,8 +61,8 @@ class PrecisionRunner(CrestRunner):
             print("[M3] V18 frozen actor normalization, maneuver teacher", source)
 
     def save(self, path, infos=None):
-        if self.v28:
-            from ..deploy.sensor_filter import PROFILE
+        if self.v28 or self.v31:
+            from ...runtime.deploy.sensor_filter import PROFILE
             infos = {**(infos or {}), "velocity_profile": PROFILE}
         super().save(path, infos)
         if self.v30:
@@ -85,52 +95,6 @@ class PrecisionJoystick(CrestJoystick):
 class PrecisionCfg(CrestCfg):
     def build(self, env):
         return PrecisionJoystick(self, env)
-
-
-class Reference:
-    """Measure drift in the frame at the start of each pure command."""
-    def __init__(self, xy):
-        self.start = xy.clone()
-        self.direction = torch.zeros_like(xy[:,0])
-        self.released = self.direction.clone()
-        self.heading = self.direction.clone()
-        self.age = self.direction.clone()
-        self.filtered = xy.new_zeros((len(xy),3))
-        self.tick = -1
-
-    def update(self, stick, xy, heading, twist, reset, dt):
-        axis = stick.abs().argmax(1)
-        sign = stick.gather(1, axis[:,None]).squeeze(1).sign()
-        direction = sign*(axis+1)
-        changed = (direction!=self.direction) | reset
-        self.released = torch.where(changed, self.direction.abs(), self.released)
-        self.released.masked_fill_(reset, 0.)
-        self.direction.copy_(direction)
-        self.start = torch.where(changed[:,None], xy, self.start)
-        self.heading = torch.where(changed, heading, self.heading)
-        self.age = torch.where(changed, 0., self.age+dt)
-        self.filtered = torch.where(changed[:,None], 0., self.filtered.lerp(twist,dt/(.16+dt)))
-        x,y = (xy-self.start).unbind(1)
-        self.forward = x*self.heading.cos()+y*self.heading.sin()
-        delta = heading-self.heading
-        self.yaw = torch.atan2(delta.sin(),delta.cos())
-        self.radius = (xy-self.start).norm(dim=1)
-        self.ready = ((self.age-.20)/.35).clamp(0,1)
-
-
-def reference(env):
-    data = env.scene['robot'].data
-    xy = data.root_link_pos_w[:,:2]
-    if not hasattr(env, 'precision_ref'):
-        env.precision_ref = Reference(xy)
-    ref = env.precision_ref
-    if ref.tick != env.common_step_counter:
-        cmd = env.command_manager.get_term(COMMAND)
-        twist = torch.cat((data.root_link_lin_vel_b[:,:2],data.root_link_ang_vel_b[:,2:3]),1)
-        ref.update(cmd.stick,xy,data.heading_w,twist,env.episode_length_buf<=1,env.step_dt)
-        ref.flat = score(env).flat
-        ref.tick = env.common_step_counter
-    return ref
 
 
 def idle_motion(env):

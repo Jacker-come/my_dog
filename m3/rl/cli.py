@@ -1,7 +1,12 @@
 """M3 version flags for the shared training CLI."""
 
 
-def _configure(cfg, *, transfer, balance, v30, v29, v28, v25, policy_only):
+def _configure(cfg, *, transfer, balance, v31, v30, v29, v28, v25, policy_only):
+    if v31:
+        from .versions.precision_v31 import configure_v31
+        configure_v31(cfg.env)
+        cfg.agent.actor.distribution_cfg["init_std"] = .08
+        return
     if transfer:
         from .training.transfer import configure_transfer
         configure_transfer(cfg.env)
@@ -31,6 +36,15 @@ def _configure(cfg, *, transfer, balance, v30, v29, v28, v25, policy_only):
 def prepare_training(task, argv):
     """Strip M3-only flags and return the remaining arguments plus config hook."""
     args = list(argv)
+    v31 = "--m3-v31" in args
+    if v31:
+        if task != "M3-Precision":
+            raise SystemExit("--m3-v31 requires M3-Precision")
+        conflicts = {"--m3-v30", "--m3-v29", "--m3-v28", "--m3-v25",
+                     "--m3-policy-only", "--m3-balance", "--m3-transfer"}
+        if conflicts.intersection(args):
+            raise SystemExit("--m3-v31 is a standalone M3-Precision training mode")
+        args.remove("--m3-v31")
     v30 = "--m3-v30" in args
     if v30:
         if {"--m3-v28", "--m3-v29"}.intersection(args):
@@ -68,7 +82,7 @@ def prepare_training(task, argv):
         args.remove("--m3-transfer")
 
     def configure(cfg):
-        _configure(cfg, transfer=transfer, balance=balance, v30=v30, v29=v29,
+        _configure(cfg, transfer=transfer, balance=balance, v31=v31, v30=v30, v29=v29,
                    v28=v28, v25=v25, policy_only=policy_only)
 
     return args, configure
