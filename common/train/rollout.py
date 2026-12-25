@@ -7,7 +7,7 @@ from mjlab.rl import RslRlVecEnvWrapper
 
 from ..replay.symmetry import MirrorSymmetry
 from ..scene.terms import COMMAND
-from ..scene.terrain import _has_stairs
+from ..scene.terrain import _has_stairs, _mask
 
 
 def _bad_rows(observations, num_envs: int) -> torch.Tensor:
@@ -43,7 +43,10 @@ class MirrorRollout(RslRlVecEnvWrapper):
     def _with_loss_mask(self, obs):
         if not getattr(self.unwrapped.cfg, "train_loss_mask", False):
             return obs
-        obs["loss_mask"] = _has_stairs(self.unwrapped).float().unsqueeze(1)
+        mask = _has_stairs(self.unwrapped)
+        if getattr(self.unwrapped.cfg, "train_loss_mask_flat", False):
+            mask = mask | _mask(self.unwrapped, "flat")
+        obs["loss_mask"] = mask.float().unsqueeze(1)
         return obs
 
     def get_observations(self):

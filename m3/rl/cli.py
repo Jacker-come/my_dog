@@ -6,6 +6,9 @@ def _configure(cfg, *, transfer, balance, v31, v30, v29, v28, v25, policy_only):
         from .versions.precision_v31 import configure_v31
         configure_v31(cfg.env)
         cfg.agent.actor.distribution_cfg["init_std"] = .08
+        # Action terms clamp executed motor targets to deployment limits while
+        # rewards/observations keep the unclipped policy intent for learning.
+        cfg.agent.clip_actions = None
         return
     if transfer:
         from .training.transfer import configure_transfer

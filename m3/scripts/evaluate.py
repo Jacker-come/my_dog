@@ -36,7 +36,8 @@ def report(path):
             ok = max(abs(x),abs(y),abs(w))<.03
         if not ok:
             issues.append(name+' tracking')
-        if (cmd[1] or cmd[2]) and min(row['cycles'])<1:
+        allow_shuffle = getattr(actor, 'profile', 'raw') != 'v28_dq_15_20'
+        if not allow_shuffle and (cmd[1] or cmd[2]) and min(row['cycles'])<1:
             issues.append(name+' incomplete lift')
         if row['hf_rad']>(.008 if cmd[1] or cmd[2] else .002):
             issues.append(name+' vibration')

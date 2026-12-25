@@ -14,12 +14,18 @@ class Handover:
         super().__init__(cfg, env)
         self.sim_env = env
         self.elapsed = self.sent.new_full((env.num_envs,), -1.)
+        self.policy_action = torch.zeros_like(self._raw_actions)
 
     def reset(self, env_ids=None):
         super().reset(env_ids)
         self.elapsed[env_ids] = -1.
+        self.policy_action[env_ids] = 0.
 
     def process_actions(self, actions):
+        # Keep the unclipped motor command for training-only regularization.
+        # Executed targets match deployment: clamp the motor command to [-1, 1]
+        # before applying the one-time handover gain.
+        self.policy_action = actions
         env = self.sim_env
         cmd = env.command_manager.get_term(COMMAND).request
         active = cmd.abs().amax(1) > .03
@@ -27,7 +33,7 @@ class Handover:
                                    self.elapsed + env.step_dt).clamp_max(RISE_SECONDS)
         t = (self.elapsed / RISE_SECONDS).clamp_min(0)
         gain = t**3 * (10. + t * (-15. + 6.*t))
-        super().process_actions(actions * gain[:,None])
+        super().process_actions(actions.clamp(-1., 1.) * gain[:,None])
 
 
 class TransferLegs(Handover, Legs):

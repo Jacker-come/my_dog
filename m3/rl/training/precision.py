@@ -1,4 +1,5 @@
 """V16 flat-ground tracking. All pose references below are reward-only."""
+import os
 import torch
 from mjlab.managers import RewardTermCfg
 from .crest import CrestCfg, CrestJoystick, CrestRunner, crest_env
@@ -25,8 +26,17 @@ class PrecisionRunner(CrestRunner):
             if not source:
                 raise ValueError("V31 requires --agent.teacher-actor for stair preservation")
             self.alg.get_policy().obs_normalizer.until = 0
+            # Start flat side/turn training wheel-quiet. V27 straight/stairs
+            # behavior is restored by the teacher anchor while flat side/turn
+            # rewards learn leg shuffling without wheel drive.
+            zero_wheels = os.environ.get("M3_V31_ZERO_WHEEL_INIT", "1").lower() not in ("0", "false", "no")
+            if zero_wheels:
+                with torch.no_grad():
+                    last = self.alg.get_policy().mlp[-1]
+                    last.weight[12:16].zero_()
+                    last.bias[12:16].zero_()
             self.alg.symmetry = StairTeacher(self.alg.symmetry, source, device, env.unwrapped)
-            print("[M3] V31 flat retraining with stair-only teacher and pair gait")
+            print(f"[M3] V31 flat leg shuffling, stair teacher mask, zero_wheel_init={zero_wheels}")
         elif self.v30:
             from ..versions.precision_v30 import FullTeacher
             self.alg.get_policy().obs_normalizer.until = 0
@@ -61,7 +71,7 @@ class PrecisionRunner(CrestRunner):
             print("[M3] V18 frozen actor normalization, maneuver teacher", source)
 
     def save(self, path, infos=None):
-        if self.v28 or self.v31:
+        if self.v28:
             from ...runtime.deploy.sensor_filter import PROFILE
             infos = {**(infos or {}), "velocity_profile": PROFILE}
         super().save(path, infos)
