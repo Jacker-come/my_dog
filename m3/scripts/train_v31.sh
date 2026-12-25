@@ -7,5 +7,5 @@ teacher="${TEACHER_CKPT:-$base}"
 exec ../unitree_rl_mjlab/.venv/bin/python -u -m common.cli.train M3-Precision --m3-v31 \
   --env.scene.num-envs "${1:-4096}" --agent.max-iterations "${2:-2000}" \
   --agent.initial-actor "$base" --agent.teacher-actor "$teacher" \
-  --agent.algorithm.learning-rate "${LR:-0.00001}" --agent.save-interval "${SAVE:-500}" \
+  --agent.algorithm.learning-rate "${LR:-0.0001}" --agent.save-interval "${SAVE:-500}" \
   --agent.run-name "${3:-m3_v31_flat}"

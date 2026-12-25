@@ -11,8 +11,8 @@ import torch
 from mjlab.envs.mdp import dr
 from mjlab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
 
-from common.scene.terrain import _mask
-from ...env.locomotion.driving import requested_command
+from common.scene.terrain import _has_stairs, _mask
+from ...env.locomotion.driving import COMMAND, requested_command
 from ...env.locomotion.hybrid import (
     WHEEL_CONTACT,
     _phase,
@@ -28,7 +28,7 @@ from ..training.reference import reference
 from ..training.sensor import configure_velocity
 
 STAND_Z = 0.313
-STAIR_ANCHOR_WEIGHT = 25.0
+STAIR_ANCHOR_WEIGHT = 1.0
 
 
 def _wheel_clearance(env):
@@ -60,6 +60,13 @@ class V31State:
         self.pair_credit = torch.zeros((n, 2), device=dev)
         self.lead_done = torch.zeros(n, dtype=torch.bool, device=dev)
         self.pair_lift = torch.zeros(n, device=dev)
+        self.swing_start = torch.zeros((n, 4, 2), device=dev)
+        self.swing_dx = torch.zeros((n, 4), device=dev)
+        self.swing_dy = torch.zeros((n, 4), device=dev)
+        self.swing_align = torch.zeros((n, 4), device=dev)
+        self.allowed_pair = torch.zeros((n, 2), dtype=torch.bool, device=dev)
+        self.lateral_dir = torch.zeros(n, device=dev)
+        self.lateral_sweep = torch.zeros(n, device=dev)
         self.pair_sign = torch.zeros(n, device=dev)
         self.order_bad = torch.zeros(n, dtype=torch.bool, device=dev)
         self.turn_lift = torch.zeros((n, 4), device=dev)
@@ -94,11 +101,26 @@ class V31State:
 
         self.ground = ground
         self.xy = xy
+        sign = cmd[:, 1].sign()
+        takeoff = airborne & (self.air <= 0.0)
+        self.swing_start = torch.where(takeoff[..., None], xy, self.swing_start)
+        self.swing_start = torch.where(airborne[..., None], self.swing_start, xy)
+        delta_xy = xy - self.swing_start
+        self.swing_dx = delta_xy[..., 0]
+        self.swing_dy = delta_xy[..., 1] * sign[:, None]
+        self.swing_align = (
+            torch.exp(-(self.swing_dx / 0.020).square())
+            * (self.swing_dy / 0.045).clamp(0.0, 1.0)
+        )
+        sweep = (
+            ((self.swing_dx.abs() - 0.012).clamp_min(0.0) / 0.030).square()
+            + ((-self.swing_dy).clamp_min(0.0) / 0.030).square()
+        )
+        self.lateral_sweep = (self.lateral * (sweep * airborne.float()).sum(1) / 2.0).clamp_max(4.0)
         self.air = torch.where(airborne, self.air + dt, 0.0)
         self.peak = torch.where(airborne, torch.maximum(self.peak, clear), 0.0)
 
         # Lateral pair gait: left pair (FL, RL) then right pair (FR, RR), or mirrored.
-        sign = cmd[:, 1].sign()
         pair_xy = torch.stack((xy[:, [0, 2]], xy[:, [1, 3]]), dim=1)
         pair_air = torch.stack((airborne[:, [0, 2]].any(1), airborne[:, [1, 3]].any(1)), dim=1)
         pair_both = torch.stack((airborne[:, [0, 2]].all(1), airborne[:, [1, 3]].all(1)), dim=1)
@@ -164,11 +186,18 @@ class V31State:
         pair_prog = (dy_min / 0.040).clamp(0.0, 1.0)
         pair_prog = pair_prog * (self.pair_peak / 0.035).clamp(0.0, 1.0) * sync
         allowed = (lead_onehot & ~self.lead_done[:, None]) | (trail_onehot & self.lead_done[:, None])
-        pair_prog = torch.where(self.pair_active & pair_both & allowed, pair_prog, 0.0)
+        pair_align = torch.stack(
+            (self.swing_align[:, [0, 2]].mean(1), self.swing_align[:, [1, 3]].mean(1)), dim=1
+        )
+        pair_prog = torch.where(self.pair_active & pair_both & allowed, pair_prog * pair_align, 0.0)
         self.pair_progress = (pair_prog.mean(1) + 0.5 * (self.pair_credit.mean(1) + self.pair_credit.amin(1))).clamp_max(1.0)
+        self.allowed_pair = allowed
         pair_clear = torch.stack((clear[:, [0, 2]], clear[:, [1, 3]]), dim=1)
         pair_prod = (pair_clear / 0.035).clamp(0.0, 1.0).prod(dim=2)
-        self.pair_lift = (self.lateral[:, None] * allowed * pair_prod).mean(1)
+        self.pair_lift = (self.lateral[:, None] * allowed * pair_prod * pair_align).mean(1)
+        allowed_wheels = torch.stack((allowed[:, 0], allowed[:, 1], allowed[:, 0], allowed[:, 1]), dim=1)
+        dir_mask = self.lateral[:, None] & allowed_wheels & airborne
+        self.lateral_dir = (dir_mask.float() * self.swing_align).sum(1).clamp_max(2.0) / 2.0
 
         air_pair = torch.stack((self.air[:, [0, 2]], self.air[:, [1, 3]]), dim=1)
         air_diff = air_pair.amax(2) - air_pair.amin(2)
@@ -240,26 +269,35 @@ def _pair_pattern(env, cycle):
     return swing, target, progress
 
 
+def _swing_align(env):
+    state = v31_state(env)
+    return torch.where(state.lateral[:, None], state.swing_align, torch.ones_like(state.swing_align))
+
+
 def v31_phase_gait(env):
     robot = env.scene["robot"].data
+    state = v31_state(env)
     swing, target, _ = _pair_pattern(env, _phase(env))
     height = robot.body_link_pos_w[:, env.stair_progress.wheels, 2] - env.scene.env_origins[:, 2:3]
     clearance = (height - WHEEL_RADIUS).clamp_min(0.0)
     grounded = contact_observation(env).bool()
     ratio = (clearance / target.clamp_min(0.005)).clamp(0.0, 1.0)
-    score = torch.where(swing, ratio * (~grounded).float(), grounded.float())
+    align = _swing_align(env)
+    score = torch.where(swing, ratio * (~grounded).float() * align, grounded.float())
     support = (grounded.sum(dim=1) >= 2).float()
     return _stepping(env) * support * score.mean(dim=1)
 
 
 def v31_active_lift(env):
+    state = v31_state(env)
     swing, target, _ = _pair_pattern(env, _phase(env))
     height = env.scene["robot"].data.body_link_pos_w[:, env.stair_progress.wheels, 2] - env.scene.env_origins[:, 2:3]
     clearance = (height - WHEEL_RADIUS).clamp_min(0.0)
     grounded = contact_observation(env).bool()
     ratio = (clearance / target.clamp_min(0.005)).clamp(0.0, 1.0)
+    align = _swing_align(env)
     active = _mask(env, "flat") & _stepping(env) & (grounded.sum(1) >= 2)
-    return active * (swing & ~grounded).float().mul(ratio).sum(1)
+    return active * (swing & ~grounded).float().mul(ratio * align).sum(1)
 
 
 def v31_diagonal_swing(env):
@@ -282,7 +320,8 @@ def v31_velocity_error(env):
     lateral = ((r.filtered[:, 1] - cmd[:, 1]) / 0.07).square() + (r.filtered[:, 0] / 0.08).square() + (r.filtered[:, 2] / 0.12).square()
     turn = ((r.filtered[:, 2] - cmd[:, 2]) / 0.12).square() + (r.filtered[:, 0] / 0.06).square() + (r.filtered[:, 1] / 0.06).square()
     cost = torch.where(state.straight, straight, torch.where(state.lateral, lateral, turn))
-    return active.float() * r.ready * (torch.sqrt(1.0 + cost) - 1.0).clamp_max(4.0)
+    gate = torch.where(state.moving, _wheel_quiet(env), torch.ones_like(active))
+    return active.float() * r.ready * gate * (torch.sqrt(1.0 + cost) - 1.0).clamp_max(4.0)
 
 
 def v31_straight_posture(env):
@@ -340,17 +379,23 @@ def v31_limb_spread(env):
     return active.float() * excess.square().mean((1, 2)).clamp_max(4.0)
 
 
+def _wheel_quiet(env):
+    raw = env.action_manager.get_term("wheels").raw_action.abs().amax(1)
+    return 1.0 - (raw / 0.15).clamp(0.0, 1.0)
+
+
 def v31_wheel_reliance(env):
     state = v31_state(env)
     active = state.lateral | state.turn
     robot = env.scene["robot"].data
     wheels = env.action_manager.get_term("wheels")
-    target = robot.joint_vel_target[:, wheels.target_ids].abs()
-    spin = robot.joint_vel[:, wheels.target_ids].abs()
-    ground = state.ground.float()
-    tgt = ((target - 0.5).clamp_min(0.0) / 4.0).square().clamp_max(4.0).mean(1)
-    slip = ((spin * ground - 0.5).clamp_min(0.0) / 4.0).square().clamp_max(4.0).mean(1)
-    return active.float() * (tgt + 0.7 * slip).clamp_max(4.0)
+    raw = wheels.raw_action.abs()
+    sent = wheels.sent.abs()
+    spin = robot.joint_vel[:, wheels.target_ids].abs() * state.ground.float()
+    raw_cost = raw.square().mean(1) + 0.5 * raw.amax(1).square()
+    sent_cost = 0.25 * (sent / 2.0).square().mean(1)
+    slip_cost = 0.5 * (spin / 3.0).square().mean(1)
+    return active.float() * (raw_cost + sent_cost + slip_cost).clamp_max(20.0)
 
 
 def v31_jitter(env):
@@ -375,11 +420,49 @@ def v31_pair_lift(env):
     return state.pair_lift
 
 
+def v31_lateral_dir(env):
+    state = v31_state(env)
+    return state.lateral_dir
+
+
+def v31_lateral_sweep(env):
+    state = v31_state(env)
+    return state.lateral_sweep
+
+
+def v31_axis_tracking(env):
+    r = reference(env)
+    state = v31_state(env)
+    request = env.command_manager.get_term(COMMAND).request
+    axis = (r.direction.abs().long() - 1).clamp_min(0)
+    err = (r.filtered - request).gather(1, axis[:, None]).squeeze(1)
+    lateral_gate = (0.10 + 0.90 * (0.4 * state.pair_progress + 0.6 * state.pair_credit.amin(1))) * _wheel_quiet(env)
+    turn_gate = (0.10 + 0.90 * (0.4 * state.turn_cover + 0.6 * state.turn_all)) * _wheel_quiet(env)
+    gate = torch.where(state.lateral, lateral_gate, torch.where(state.turn, turn_gate, 1.0))
+    return state.flat.float() * (r.direction != 0) * r.ready * torch.exp(-(err / .085).square()) * gate
+
+
+def v31_maneuver_progress(env):
+    robot = env.scene["robot"].data
+    cmd = requested_command(env)
+    state = v31_state(env)
+    actual = torch.cat((robot.root_link_lin_vel_b[:, :2], robot.root_link_ang_vel_b[:, 2:3]), dim=1)
+    active = cmd.abs() > 0.06
+    ratio = actual * cmd.sign() / cmd.abs().clamp_min(0.10)
+    score = (1.0 - (ratio - 1.0).abs()).clamp_min(0.0)
+    lateral_gate = (0.10 + 0.90 * (0.4 * state.pair_progress + 0.6 * state.pair_credit.amin(1))) * _wheel_quiet(env)
+    turn_gate = (0.10 + 0.90 * (0.4 * state.turn_cover + 0.6 * state.turn_all)) * _wheel_quiet(env)
+    gate = torch.where(state.lateral, lateral_gate, torch.where(state.turn, turn_gate, torch.ones_like(lateral_gate)))
+    term = (score * active).sum(1) * gate
+    return (~_has_stairs(env)) * term / active.sum(1).clamp_min(1)
+
+
 def v31_linear_tracking(env, asset_cfg, std, command_name, side_steps=False):
     from ..training.proprio import linear_steps
     base = linear_steps(env, asset_cfg, std, command_name, side_steps)
     state = v31_state(env)
     gate = 0.10 + 0.90 * (0.4 * state.pair_progress + 0.6 * state.pair_credit.amin(1))
+    gate = gate * _wheel_quiet(env)
     return base * torch.where(state.lateral, gate, 1.0)
 
 
@@ -387,7 +470,7 @@ def v31_yaw_tracking(env, std, command_name):
     from ..training.proprio import yaw_steps
     base = yaw_steps(env, std, command_name)
     state = v31_state(env)
-    gate = 0.10 + 0.90 * (0.4 * state.turn_cover + 0.6 * state.turn_all)
+    gate = (0.10 + 0.90 * (0.4 * state.turn_cover + 0.6 * state.turn_all)) * _wheel_quiet(env)
     return base * torch.where(state.turn, gate, 1.0)
 
 
@@ -497,8 +580,8 @@ def configure_v31(cfg):
         "lateral_line": -1.2,
         "pivot_center": -1.0,
         "step_wheels": -1.0,
-        "skid_steer": -4.0,
-        "loaded_wheel_scrub": -2.5,
+        "skid_steer": -6.0,
+        "loaded_wheel_scrub": -3.0,
         "flat_leg_retraction": -1.2,
         "lateral_heading": -1.2,
         "idle_motion": -1.2,
@@ -510,11 +593,16 @@ def configure_v31(cfg):
         "step_clearance": 1.8,
         "action_rate": -0.08,
     }
+    for name in ("lateral_gait", "step_wheels"):
+        cfg.rewards.pop(name, None)
     for name, weight in weights.items():
         if name in cfg.rewards:
             cfg.rewards[name].weight = weight
     cfg.rewards["linear_tracking"].func = v31_linear_tracking
     cfg.rewards["yaw_tracking"].func = v31_yaw_tracking
+    cfg.rewards["axis_tracking"].func = v31_axis_tracking
+    if "maneuver_progress" in cfg.rewards:
+        cfg.rewards["maneuver_progress"].func = v31_maneuver_progress
     cfg.rewards["phase_gait"] = RewardTermCfg(func=v31_phase_gait, weight=8.0)
     cfg.rewards["flat_active_lift"] = RewardTermCfg(func=v31_active_lift, weight=5.0)
     cfg.rewards["diagonal_swing"] = RewardTermCfg(func=v31_diagonal_swing, weight=0.2)
@@ -525,12 +613,14 @@ def configure_v31(cfg):
         (v31_turn_drift, -2.5),
         (v31_pivot_start, -1.5),
         (v31_limb_spread, -1.2),
-        (v31_wheel_reliance, -5.0),
+        (v31_wheel_reliance, -15.0),
         (v31_jitter, -0.8),
         (v31_flat_tilt, -2.0),
         (v31_pair_step, 6.0),
         (v31_pair_lift, 6.0),
         (v31_pair_drag, -5.0),
+        (v31_lateral_dir, 6.0),
+        (v31_lateral_sweep, -6.0),
         (v31_turn_step, 8.0),
     )
     for fn, weight in added:

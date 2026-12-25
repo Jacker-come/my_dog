@@ -25,7 +25,7 @@ def _mask(env, name):
     return torch.ones(env.num_envs, dtype=torch.bool) if name == "flat" else torch.zeros(env.num_envs, dtype=torch.bool)
 
 
-def _pair_state(sequence, lateral=0.3):
+def _pair_state(sequence, lateral=0.3, forward_step=0.0):
     """Drive one environment through a list of (airborne, y-offsets, clearance) frames."""
     env = _FakeEnv()
     cmd = torch.tensor([[0.0, lateral, 0.0]])
@@ -40,6 +40,8 @@ def _pair_state(sequence, lateral=0.3):
         state = v31.V31State(env)
         drag_peak = torch.zeros(1)
         order_any = False
+        dir_peak = 0.0
+        sweep_peak = 0.0
         v31.contact_observation = lambda _env: ground.float()
         for air, dy, dz in sequence:
             if air:
@@ -50,6 +52,8 @@ def _pair_state(sequence, lateral=0.3):
                     clear[0, i] = dz
                 if dy:
                     xy[0, air, 1] += dy
+                if forward_step:
+                    xy[0, air, 0] += forward_step
             else:
                 ground[:] = True
                 clear.zero_()
@@ -60,8 +64,12 @@ def _pair_state(sequence, lateral=0.3):
             state.update(env)
             drag_peak = torch.maximum(drag_peak, state.pair_drag)
             order_any |= bool(state.order_bad.any())
+            dir_peak = max(dir_peak, float(state.lateral_dir.max()))
+            sweep_peak = max(sweep_peak, float(state.lateral_sweep.max()))
         state.pair_drag = drag_peak
         state.order_bad = torch.tensor([order_any])
+        state.dir_peak = dir_peak
+        state.sweep_peak = sweep_peak
         return state
     finally:
         (v31.requested_command, v31._mask, v31.contact_observation,
@@ -96,6 +104,15 @@ def test_pair_gait():
     s = _pair_state(sequence, lateral=-0.3)
     assert s.pair_credit.max() > 0 and not s.order_bad.any(), (s.pair_credit, s.order_bad)
     print('right lateral mirrored pair step PASS')
+
+    # Pure left swing scores high; a forward-left diagonal gets no direction credit and is penalized.
+    pure = [(None, 0, 0)] + [((0, 2), 0.006, 0.045)] * 6 + [(None, 0, 0)]
+    s = _pair_state(pure)
+    assert s.dir_peak > 0.4 and s.sweep_peak < 0.2, (s.dir_peak, s.sweep_peak)
+    diag = [(None, 0, 0)] + [((0, 2), 0.006, 0.045)] * 6 + [(None, 0, 0)]
+    s = _pair_state(diag, forward_step=0.008)
+    assert s.dir_peak < 0.2 and s.sweep_peak > 0.5, (s.dir_peak, s.sweep_peak)
+    print('lateral swing direction penalty PASS')
 
 
 def test_stair_anchor_mask():
