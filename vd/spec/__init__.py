@@ -1,0 +1,1 @@
+"""VD static robot definition."""

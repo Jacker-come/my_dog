@@ -17,9 +17,9 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["common*", "vd*", "m3*", "deploy*"]
+include = ["common*", "vd*", "m3*"]
 
 [tool.setuptools.package-data]
-common = ["maps/*.xml"]
-vd = ["assets/urdf/*.urdf", "assets/meshes/*.STL", "maps/*.xml"]
+common = ["scene/maps/*.xml"]
+vd = ["assets/urdf/*.urdf", "assets/meshes/*.STL"]
 m3 = ["assets/urdf/*.urdf", "assets/meshes/*.STL", "config/*.yaml"]

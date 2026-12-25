@@ -5,7 +5,23 @@ from __future__ import annotations
 import importlib
 from pathlib import Path
 
-ROBOT_PACKAGES = ("vd", "m3")
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+_PREFERRED_PACKAGES = ("vd", "m3")
+
+
+def _discover_packages() -> tuple[str, ...]:
+    found = [
+        child.name for child in sorted(_PROJECT_ROOT.iterdir(), key=lambda item: item.name)
+        if child.is_dir()
+        and child.name != "common"
+        and (child / "__init__.py").is_file()
+        and (child / "registry.py").is_file()
+    ]
+    ordered = [name for name in _PREFERRED_PACKAGES if name in found]
+    return tuple(ordered + [name for name in found if name not in ordered])
+
+
+ROBOT_PACKAGES = _discover_packages()
 
 
 def _registry(package: str):
@@ -44,3 +60,15 @@ def discover_tasks() -> tuple[str, ...]:
 
 
 TASKS = discover_tasks()
+
+
+def training_cli(task: str):
+    """Return a robot package's optional training CLI hook, if present."""
+    package = package_for_task(task)
+    name = f"{package}.rl.cli"
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as error:
+        if error.name in (name, f"{package}.rl", package):
+            return None
+        raise
