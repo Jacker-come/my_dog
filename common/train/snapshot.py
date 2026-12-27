@@ -28,6 +28,9 @@ def _is_core_file(path: Path, project: Path) -> bool:
     if any(part in ("__pycache__", ".venv", ".git", "logs") or part.startswith(".")
            for part in relative.parts[:-1]):
         return False
+    # Include the small, pinned teacher weights, never arbitrary training logs.
+    if relative.as_posix() in ("m3/models/r65/model_65.pt", "m3/models/v34/lateral_teacher.pt", "m3/models/v35/turn_teacher.pt"):
+        return True
     if relative.name in ROOT_FILES:
         return True
     return relative.parts[0] in SOURCES and path.suffix.lower() in SUFFIXES

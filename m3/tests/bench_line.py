@@ -85,16 +85,21 @@ def measure(path, pool, trials):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('models',type=Path,nargs='+')
-    parser.add_argument('--stress',action='store_true')
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument('--stress',action='store_true')
+    suite.add_argument('--holdout',action='store_true',help='Independent friction and start phase trials')
     parser.add_argument('--workers',type=int,default=3)
     args=parser.parse_args()
     torch.set_num_threads(1)
     trials=[(1.1,0)]
     if args.stress:
         trials.extend([(.8,48),(1.4,104),(1.1,168)])
+    if args.holdout:
+        trials=[(.95,80),(1.25,136)]
     with mp.get_context('fork').Pool(args.workers) as pool:
         for path in args.models:
             result=measure(path,pool,trials)
-            out=path.parent/'validation'/(path.stem+('_stress' if args.stress else '_line')+'.json')
+            suffix = '_holdout' if args.holdout else '_stress' if args.stress else '_line'
+            out=path.parent/'validation'/(path.stem+suffix+'.json')
             out.parent.mkdir(exist_ok=True)
             out.write_text(json.dumps(result,indent=2,allow_nan=False))

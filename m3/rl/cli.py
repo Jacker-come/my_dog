@@ -1,7 +1,7 @@
 """Select only the requested M3 training recipe."""
 from importlib import import_module
 
-RECIPES = {"--m3-v31":31, "--m3-v32":32, "--m3-v33":33}
+RECIPES = {"--m3-v31":31, "--m3-v32":32, "--m3-v33":33, "--m3-v34":34, "--m3-v35":35}
 
 
 def prepare_training(task, argv):

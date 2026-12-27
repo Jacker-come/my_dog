@@ -29,6 +29,7 @@ class Recipe:
     std: float
     adapt: Callable | None = None
     lateral_handover: float = 1.
+    critic_features: Callable | None = None
 
 
 def build(cfg, spec):
@@ -36,6 +37,7 @@ def build(cfg, spec):
     cfg.lateral_handover = spec.lateral_handover
     cfg.m3_version = spec.version
     cfg.train_loss_mask = bool(spec.mask)
+    cfg.train_loss_mask_flat_only = spec.mask == ('flat',)
     cfg.train_loss_mask_flat = 'flat' in spec.mask
     cfg.commands['twist'] = typed(spec.command,cfg.commands['twist'],
         init_velocity_prob=0.,turn_threshold=.08)
@@ -70,12 +72,12 @@ def term(fn, weight, **params):
     return RewardTermCfg(func=fn, weight=weight, params=params)
 
 
-def shared_rewards():
+def shared_rewards(*, flat_clearance=0.018):
     wheels = SceneEntityCfg('robot', body_names=WHEEL_BODIES,
                             joint_names=WHEEL_JOINTS, preserve_order=True)
     return {
-        "linear_tracking": term(shuffle.linear_tracking, 4.0, asset_cfg=wheels, side_steps=True, std=0.4, command_name="twist"),
-        "yaw_tracking": term(shuffle.yaw_tracking, 2.5, std=0.45, command_name="twist"),
+        "linear_tracking": term(shuffle.linear_tracking, 4.0, asset_cfg=wheels, side_steps=True, std=0.4, command_name="twist", flat_clearance=flat_clearance),
+        "yaw_tracking": term(shuffle.yaw_tracking, 2.5, std=0.45, command_name="twist", flat_clearance=flat_clearance),
         "tilt": term(stairs.stair_tilt, -0.7),
         "leg_posture": term(mdp.posture, 0.24, asset_cfg=task._legs(), std={".*_hip_joint":.20,".*_thigh_joint":.35,".*_calf_joint":.40}),
         "action_rate": term(mdp.action_rate_l2, -0.08),

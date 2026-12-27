@@ -40,7 +40,7 @@ class PrecisionRunner(CrestRunner):
             print(f"[M3] V{self.version} teacher={spec.teacher.__name__}, zero_wheel_init={zero_wheels}")
 
     def save(self, path, infos=None):
-        if self.version in (31,32,33):
+        if self.version in (31,32,33,34,35):
             infos = {**(infos or {}), "m3_version": self.version, "lateral_handover": self.lateral_handover}
         super().save(path, infos)
         if self.version in (32,33):

@@ -43,10 +43,19 @@ class MirrorRollout(RslRlVecEnvWrapper):
     def _with_loss_mask(self, obs):
         if not getattr(self.unwrapped.cfg, "train_loss_mask", False):
             return obs
-        mask = _has_stairs(self.unwrapped)
-        if getattr(self.unwrapped.cfg, "train_loss_mask_flat", False):
-            mask = mask | _mask(self.unwrapped, "flat")
+        cfg = self.unwrapped.cfg
+        if getattr(cfg, "train_loss_mask_flat_only", False):
+            mask = _mask(self.unwrapped, "flat")
+        else:
+            mask = _has_stairs(self.unwrapped)
+            if getattr(cfg, "train_loss_mask_flat", False):
+                mask = mask | _mask(self.unwrapped, "flat")
         obs["loss_mask"] = mask.float().unsqueeze(1)
+        extra = getattr(getattr(cfg,"m3_recipe",None),"critic_features",None)
+        if extra is not None:
+            if self.symmetry is not None:
+                raise ValueError("Unmirrored critic features require unmirrored rollout")
+            obs["critic"] = torch.cat((obs["critic"],extra(self.unwrapped)),dim=-1)
         return obs
 
     def get_observations(self):

@@ -70,7 +70,7 @@ def evaluate(path):
     from evaluate import Actor
     starts = None
     with mp.get_context("fork").Pool(3) as pool:
-        if Actor(path).version == 33:
+        if Actor(path).version in (33,34,35):
             starts = measure_starts(path,pool,(1.1,.8,1.4))
             out = path.parent/"validation"
             out.mkdir(exist_ok=True)

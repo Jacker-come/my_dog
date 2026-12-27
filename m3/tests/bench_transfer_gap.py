@@ -7,6 +7,7 @@ import numpy as np
 import torch
 from bench_crest import Actor, flat_bench, start, State
 from m3.runtime.deploy.gait_trace import GaitTrace
+from m3.runtime.deploy.motion import INPUT, MAX_CMD
 
 
 def run_trial(job):
@@ -51,10 +52,12 @@ def run_trial(job):
     s.step = drive
     ctrl.gait_trace = GaitTrace()
     cmd = np.zeros(3)
-    cmd[abs(axis)-1] = np.sign(axis)*.3
+    cmd[abs(axis)-1] = np.sign(axis)*INPUT[abs(axis)-1]
     actual = []
     for i in range(1800):
         ctrl.step(cmd)
+        if i == 599:
+            np.testing.assert_allclose(ctrl.command, cmd*MAX_CMD/INPUT, atol=1e-6)
         if ctrl.state != State.RL:
             return rear_sign,lag,friction,drive_lag,noise,tyre_drag,hip_shift,axis,'failed',ctrl.state.name
         if i>=600:
@@ -99,6 +102,6 @@ if __name__=='__main__':
         print("model lag disturbance_norm calf_delta_on calf_delta_recovery vx")
     else:
         print("rear_sign feedback_lag friction drive_lag noise tyre_drag hip_bias axis [vx vy yaw_rate] ripple")
-    with mp.get_context('fork').Pool(5) as pool:
+    with mp.get_context('fork').Pool(3, maxtasksperchild=5) as pool:
         for row in pool.imap(run_trial,jobs):
             print(*row,flush=True)

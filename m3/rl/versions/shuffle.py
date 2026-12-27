@@ -88,11 +88,12 @@ def _wheel_quiet(env):
     return 1.0 / (1.0 + (raw / 0.18).square())
 
 
-def _ground_gate(env):
+def _ground_gate(env, flat_clearance=0.018):
     """Soft gate that allows a small lift but suppresses stepping-height legs."""
     height = env.scene["robot"].data.body_link_pos_w[:, env.stair_progress.wheels, 2]
     clearance = height - env.scene.env_origins[:, 2:3] - WHEEL_RADIUS
-    excess = ((clearance - 0.018).clamp_min(0.0) / 0.020).square()
+    limit = torch.where(shuffle_state(env).flat[:, None], flat_clearance, 0.018)
+    excess = ((clearance - limit).clamp_min(0.0) / 0.020).square()
     return torch.exp(-excess).mean(1)
 
 
@@ -102,17 +103,17 @@ def last_action(env):
     return torch.cat(tuple(part.clamp(-1., 1.) for part in parts), dim=1)
 
 
-def linear_tracking(env, std, command_name, **kwargs):
+def linear_tracking(env, std, command_name, flat_clearance=0.018, **kwargs):
     state = shuffle_state(env)
     base = velocity.track_linear_velocity(env, std=std, command_name=command_name)
-    gate = _wheel_quiet(env) * _ground_gate(env)
+    gate = _wheel_quiet(env) * _ground_gate(env, flat_clearance)
     return base * torch.where(state.lateral, gate, 1.0)
 
 
-def yaw_tracking(env, std, command_name, **kwargs):
+def yaw_tracking(env, std, command_name, flat_clearance=0.018, **kwargs):
     state = shuffle_state(env)
     base = velocity.track_angular_velocity(env, std=std, command_name=command_name)
-    gate = _wheel_quiet(env) * _ground_gate(env)
+    gate = _wheel_quiet(env) * _ground_gate(env, flat_clearance)
     return base * torch.where(state.turn, gate, 1.0)
 
 
