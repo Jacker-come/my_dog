@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 sys.path.insert(0, str(root))
 from bench_crest import Actor, Scene, stairs
-from bench_v28 import check
+from bench_tracking import check
 
 
 COMMANDS = {'left':(0,.3,0),'right':(0,-.3,0),'turn_left':(0,0,.6),
@@ -22,7 +22,7 @@ def report(path):
     for name,cmd in COMMANDS.items():
         try:
             row = result[name] = check(actor,cmd)
-        except RuntimeError as exc:
+        except (RuntimeError, AssertionError, FloatingPointError) as exc:
             issues.append(str(exc))
             continue
         x,y,w = row['velocity']
@@ -49,7 +49,8 @@ def report(path):
     folder.mkdir(exist_ok=True)
     output = folder/(path.stem+'.json')
     output.write_text(json.dumps(result,indent=2,allow_nan=False))
-    print('V30 regression',output,issues or 'PASS',flush=True)
+    print('M3 regression',output,issues or 'PASS',flush=True)
+    return result
 
 
 if __name__=='__main__':

@@ -1,4 +1,5 @@
 """V13: blind policy, privileged contact supervision, deployment-like targets."""
+from .factory import typed
 from copy import deepcopy
 import torch
 from mjlab.managers import RewardTermCfg
@@ -110,10 +111,10 @@ def configure(cfg,play):
     for group in cfg.observations.values():
         group.terms['last_action'].func=executed
     for key,cls in [('legs',LegCfg),('wheels',WheelCfg)]:
-        cfg.actions[key].__class__=cls
+        cfg.actions[key] = typed(cls, cfg.actions[key])
     if not play:
         command=cfg.commands[COMMAND]
-        command.__class__=CommandCfg
+        command = cfg.commands[COMMAND] = typed(CommandCfg, command)
         command.init_velocity_prob=0.
         cfg.events['wheel_friction'].params['shared_random']=False
         params=cfg.rewards['step_clearance'].params

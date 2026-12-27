@@ -1,0 +1,5 @@
+{
+  "profile": "rear_hip_candidate",
+  "simulation_only": true,
+  "signs": {"RL_hip_joint": -1, "RR_hip_joint": -1}
+}

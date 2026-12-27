@@ -11,6 +11,7 @@ import numpy as np
 from torch.utils.tensorboard import SummaryWriter
 
 from .controller import State, DURATION
+from common.replay.path_trace import PathTrace
 from .scene import DT, SUBSTEPS
 
 
@@ -39,6 +40,7 @@ def log_estimates(scene, writers, tick):
 class Viewer:
     def __init__(self, controller, checkpoint, follow=False):
         self.robot = controller
+        self.path_trace = PathTrace()
         self.scene = controller.scene
         self.mode = "SENSORS" if self.scene.state is not self.scene else "TRUTH"
         self.follow = follow
@@ -74,6 +76,7 @@ class Viewer:
 
     def reset(self, spawn):
         self.ignore_input()
+        self.path_trace.reset()
         self.robot.reset(spawn)
         self.recenter()
 
@@ -209,6 +212,11 @@ class Viewer:
                         for writer, values in zip(writers, (self.robot.command, measured(self.scene))):
                             for name, value in zip(("vx_m_s","vy_m_s","yaw_rad_s"), values):
                                 writer.add_scalar("Tracking/"+name, value, count//SUBSTEPS)
+                        R = self.scene.data.body("base").xmat.reshape(3,3)
+                        self.path_trace.record(writers[1], count//SUBSTEPS, self.robot.command,
+                            self.scene.data.qpos[:2], math.atan2(R[1,0],R[0,0]),
+                            math.atan2(R[2,1],R[2,2]), -math.asin(np.clip(R[2,0],-1,1)),
+                            self.scene.dq[12:], self.robot.wheel)
                         if len(writers) == 3:
                             log_estimates(self.scene, writers[1:], count//SUBSTEPS)
                     now += DT

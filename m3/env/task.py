@@ -121,7 +121,7 @@ def _observations(rough: bool, play: bool, hybrid: bool, stairs: bool, blind: bo
     }
 
 
-def make_env(rough: bool = False, play: bool = False, hybrid: bool = False, stairs: bool = False, foundation: bool = False, blind: bool = False) -> ManagerBasedRlEnvCfg:
+def make_env(rough: bool = False, play: bool = False, hybrid: bool = False, stairs: bool = False, foundation: bool = False, blind: bool = False, *, base_only=False) -> ManagerBasedRlEnvCfg:
     sensors = [
         ContactSensorCfg(
             name="base_contact",
@@ -271,7 +271,7 @@ def make_env(rough: bool = False, play: bool = False, hybrid: bool = False, stai
             ),
         },
         events=events,
-        rewards={
+        rewards={} if base_only else {
             "linear_tracking": RewardTermCfg(
                 func=velocity.track_linear_velocity, weight=2.5,
                 params={"std": 0.40, "command_name": COMMAND},
@@ -304,7 +304,7 @@ def make_env(rough: bool = False, play: bool = False, hybrid: bool = False, stai
         ),
         decimation=4, episode_length_s=3600.0 if play else 28.0 if stairs else 20.0,
     )
-    if not rough:
+    if not rough and not base_only:
         wheels = SceneEntityCfg(
             "robot", body_names=tuple(f"{leg}_foot" for leg in LEGS),
             joint_names=WHEEL_JOINTS, preserve_order=True,
@@ -365,6 +365,8 @@ def make_env(rough: bool = False, play: bool = False, hybrid: bool = False, stai
             command.rel_straight_envs = 0.20
             command.rel_lateral_envs = 0.35
             command.rel_turn_envs = 0.35
+        if base_only:
+            return cfg
         cfg.rewards["linear_tracking"].weight = 3.5
         cfg.rewards["yaw_tracking"].weight = 1.8
         cfg.rewards["leg_posture"].weight = 0.24

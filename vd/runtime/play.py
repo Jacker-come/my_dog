@@ -88,7 +88,7 @@ def main() -> None:
         race = RaceReplay(env, race_spawn)
     try:
         if os.environ.get("ROBOT_REPLAY_COMMAND_FILE"):
-            from replay_control import ReplayControl
+            from common.replay.replay_control import ReplayControl
 
             term = env.command_manager.get_term(COMMAND)
             command_filter = term.apply_replay_target

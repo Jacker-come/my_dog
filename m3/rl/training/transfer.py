@@ -1,4 +1,5 @@
 """V17 M3-Precision fine-tuning. Only the reward path reads terrain and root pose."""
+from .factory import typed
 import torch
 from mjlab.managers import RewardTermCfg
 from common.scene.terrain import FIRST_EDGE, TREAD, _course_coordinates
@@ -14,6 +15,8 @@ class Handover:
         super().__init__(cfg, env)
         self.sim_env = env
         self.elapsed = self.sent.new_full((env.num_envs,), -1.)
+        self.side_duration = getattr(env.cfg,"lateral_handover",RISE_SECONDS)
+        self.duration = torch.full_like(self.elapsed,RISE_SECONDS)
         self.policy_action = torch.zeros_like(self._raw_actions)
 
     def reset(self, env_ids=None):
@@ -29,9 +32,13 @@ class Handover:
         env = self.sim_env
         cmd = env.command_manager.get_term(COMMAND).request
         active = cmd.abs().amax(1) > .03
+        if self.side_duration != RISE_SECONDS:
+            side = (cmd[:,0].abs() <= .001) & (cmd[:,2].abs() <= .001)
+            self.duration = torch.where((self.elapsed < 0) & active,
+                                        torch.where(side,self.side_duration,RISE_SECONDS),self.duration)
         self.elapsed = torch.where(self.elapsed < 0, torch.where(active, 0., -1.),
                                    self.elapsed + env.step_dt).clamp_max(RISE_SECONDS)
-        t = (self.elapsed / RISE_SECONDS).clamp_min(0)
+        t = (self.elapsed / self.duration).clamp(0,1)
         gain = t**3 * (10. + t * (-15. + 6.*t))
         super().process_actions(actions.clamp(-1., 1.) * gain[:,None])
 
@@ -112,8 +119,8 @@ def finish(env):
 
 
 def configure_handover(cfg):
-    cfg.actions["legs"].__class__ = TransferLegCfg
-    cfg.actions["wheels"].__class__ = TransferWheelCfg
+    cfg.actions["legs"] = typed(TransferLegCfg, cfg.actions["legs"])
+    cfg.actions["wheels"] = typed(TransferWheelCfg, cfg.actions["wheels"])
 
 
 def configure_transfer(cfg):

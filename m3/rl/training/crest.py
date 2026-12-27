@@ -1,4 +1,5 @@
 """V15: race-size stairs, straight rolling and stable operator stops."""
+from .factory import typed
 import torch
 from mjlab.managers import RewardTermCfg
 from common.scene.terrain import FIRST_EDGE, TREAD, LANDING, _course_coordinates, _mask
@@ -109,7 +110,7 @@ def crest_env(cfg, play):
     cfg = maneuver_env(cfg, play)
     if play:
         return cfg
-    cfg.commands[COMMAND].__class__ = CrestCfg
+    cfg.commands[COMMAND] = typed(CrestCfg, cfg.commands[COMMAND])
     terrain = cfg.scene.terrain.terrain_generator.sub_terrains
     terrain["up_target"].tread_width = .80
     terrain["up_target"].up_landing = .80

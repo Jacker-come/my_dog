@@ -1,4 +1,5 @@
 """Shared policy-only encoder filtering and deferred sensor sampling for M3 training."""
+from .factory import typed
 
 import torch
 
@@ -56,7 +57,7 @@ def policy_velocity(env, asset_cfg):
 
 
 def configure_velocity(cfg, training=False):
-    cfg.actions['legs'].__class__ = EncoderCfg
+    cfg.actions['legs'] = typed(EncoderCfg, cfg.actions['legs'])
     for group in cfg.observations.values():
         for key, sigma in [('leg_vel', .22), ('wheel_vel', .35)]:
             group.terms[key].func = policy_velocity

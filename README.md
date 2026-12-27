@@ -4,28 +4,30 @@
 
 | 用途 | 文件 |
 |---|---|
+| V33 横移起步与逐腿方向 | [训练说明](m3/docs/V33.md)、[启动脚本](m3/scripts/train_v33.sh)、[起步测试](m3/tests/bench_onset.py) |
+| V32 长距离横移、短训对比和自动评估 | [V32.md](m3/docs/V32.md) |
+| V31 / V32 公共配置与独立入口 | [builder.py](m3/rl/versions/builder.py)、[V31](m3/rl/versions/precision_v31.py)、[V32](m3/rl/versions/precision_v32.py) |
 | V31 平地步态重训与楼梯保持 | [V31.md](m3/docs/V31.md) |
 | V31 启动训练 | [train_v31.sh](m3/scripts/train_v31.sh) |
 | V31 奖励与楼梯教师 | [precision_v31.py](m3/rl/versions/precision_v31.py) |
-| V30 历史训练与评估说明 | [V30.md](m3/docs/V30.md) |
+| V32 启动训练 | [train_v32.sh](m3/scripts/train_v32.sh) |
 | 回放与传感器仿真 | [common/cli/play.py](common/cli/play.py) 和 [m3/scripts/simulate.py](m3/scripts/simulate.py) |
 | 六方向、静止和楼梯回归 | [evaluate.py](m3/scripts/evaluate.py) |
-| 旧版训练入口 | [m3/scripts/history/](m3/scripts/history/) 中的 V25 至 V29 脚本 |
 | Jetson 离线打包与采集 | [m3/scripts/deploy_pack/](m3/scripts/deploy_pack/) |
-| 独立测试与专项评估 | [m3/tests/](m3/tests/) 中 V28/V29/V30 与部署相关脚本 |
+| 独立测试与专项评估 | [m3/tests/](m3/tests/) 中的配置、运动与部署测试 |
 | 模型、日志、源码快照 | `logs/m3/precision/<运行目录>/` |
 
-V30 沿用部分早期版本的训练和测试代码。清理旧文件时应检查导入关系、训练启动参数、部署包和回放入口。V27 的 `model_1500.pt` 是 V30 的教师与初始化权重。
+V31、V32 和 V33 分别声明训练配置，只共享通用模块。保留 V27 教师权重和各自选定的初始化权重。历史训练源码可通过 Git 查看。
 
 ### M3 代码位置
 
 - `m3/spec/robot.py` 定义机器人模型和执行器，`m3/env/task.py` 组装环境，`m3/registry.py` 注册任务，`m3/play.py` 负责回放。
 - `m3/env/locomotion/` 包含速度指令、轮腿接触、坡道、楼梯和停车相关逻辑。
 - `m3/rl/training/` 包含环境配置、训练器和损失函数。`m3/rl/pair_training.py` 保留原有镜像函数的导入路径。
-- `m3/rl/versions/` 按版本存放配置。V31 为独立配置，不调用旧版配置链；V25-V30 旧链路保留用于复现。对应说明见 `m3/docs/`。
+- `m3/rl/versions/` 包含两个独立版本入口、公共配置构建器和贴地步态评分函数。新增版本应直接使用公共模块，禁止导入另一个版本的配置。
 - `m3/runtime/deploy/` 是 M3 的部署架构：策略加载、历史观测、状态机、传感器估计、独立 MuJoCo 控制和 `jetson/` 实机与影子链路。
 - `m3/assets/` 存放 URDF 和网格，`m3/spec/constants.py` 存放训练与部署共用的机器人/控制常量，`m3/config/base.yaml` 是硬件映射配置模板。
-- `m3/scripts/` 存放 M3 专用启动、导出、仿真、评估、Jetson 打包和历史训练脚本。
+- `m3/scripts/` 存放 M3 专用启动、导出、仿真、评估、Jetson 打包与当前训练脚本。
 - `m3/tests/` 存放 M3 回归与专项评估脚本。
 - `vd/spec/`、`vd/env/`、`vd/rl/`、`vd/runtime/` 是 VD 的对应分层。
 - `vd/runtime/deploy/` 只预留 VD 的部署包位置，当前没有 VD 部署代码；VD 目前只有训练与 MJLab 回放。
@@ -79,13 +81,11 @@ M3 训练和回放默认直接学习左右两个方向，不再启用镜像映�
 
 ## 验证
 
-M3 的 V30/V31 自动回归入口是 `m3/scripts/evaluate.py`，它依赖 `m3/tests/bench_v28.py`、`m3/tests/bench_crest.py` 和 `m3/tests/check_motion.py`。单元检查与专项评估：
+M3 回归评估入口为 `m3/scripts/evaluate.py`，使用 `m3/tests/bench_tracking.py`、`bench_crest.py` 和 `check_motion.py`。长距离横移测试见 `m3/tests/bench_line.py`。
 
 ```bash
 P=../unitree_rl_mjlab/.venv/bin/python
-"$P" m3/tests/check_v28.py
-"$P" m3/tests/check_v29.py
-"$P" m3/tests/check_v30.py
+"$P" m3/tests/check_v32.py
 "$P" m3/tests/check_v31.py
 "$P" m3/tests/check_cli.py
 "$P" m3/tests/check_deploy_pack.py
@@ -126,6 +126,8 @@ P=../unitree_rl_mjlab/.venv/bin/python
 ```
 
 ## 回放地图重生
+
+桌面「机器人训练回放」使用 `common/replay/launcher.py`。也可从项目根目录执行 `/usr/bin/python3.12 -m common.replay.launcher`。仿真和 TensorBoard 使用相邻的 `unitree_rl_mjlab/.venv`。
 
 从「机器人训练回放」启动 VD 轨迹时使用障碍赛地图。仿真窗口内按 `1` 重生到楼梯前，按 `2` 重生到斜坡前，按 `3` 重生到坑区入口前；空格回到当前重生点。重生会清零速度和控制状态。初始重生点也可在命令行指定：
 

@@ -1,5 +1,5 @@
 """V16 flat-ground tracking. All pose references below are reward-only."""
-import os
+from .factory import typed
 import torch
 from mjlab.managers import RewardTermCfg
 from .crest import CrestCfg, CrestJoystick, CrestRunner, crest_env
@@ -17,67 +17,38 @@ class PrecisionRunner(CrestRunner):
 
     def __init__(self, env, train_cfg, log_dir=None, device="cpu"):
         super().__init__(env, train_cfg, log_dir, device)
-        self.v31 = "v31_straight_posture" in env.unwrapped.cfg.rewards
-        self.v28 = "verified_stride" in env.unwrapped.cfg.rewards
-        self.v30 = "directed_motion" in env.unwrapped.cfg.rewards
-        if self.v31:
-            from ..versions.precision_v31 import StairTeacher
+        spec = getattr(env.unwrapped.cfg, 'm3_recipe', None)
+        self.lateral_handover = getattr(env.unwrapped.cfg,"lateral_handover",1.)
+        self.version = getattr(env.unwrapped.cfg, 'm3_version', 16)
+        if spec is not None:
             source = train_cfg.get("teacher_actor")
             if not source:
-                raise ValueError("V31 requires --agent.teacher-actor for stair preservation")
+                raise ValueError(f"V{self.version} requires --agent.teacher-actor for stair preservation")
             self.alg.get_policy().obs_normalizer.until = 0
             # Start flat side/turn training wheel-quiet. V27 straight/stairs
             # behavior is restored by the teacher anchor while flat side/turn
             # rewards learn leg shuffling without wheel drive.
-            zero_wheels = os.environ.get("M3_V31_ZERO_WHEEL_INIT", "1").lower() not in ("0", "false", "no")
+            zero_wheels = spec.zero_wheels
             if zero_wheels:
                 with torch.no_grad():
                     last = self.alg.get_policy().mlp[-1]
                     last.weight[12:16].zero_()
                     last.bias[12:16].zero_()
-            self.alg.symmetry = StairTeacher(self.alg.symmetry, source, device, env.unwrapped)
-            print(f"[M3] V31 flat leg shuffling, stair teacher mask, zero_wheel_init={zero_wheels}")
-        elif self.v30:
-            from ..versions.precision_v30 import FullTeacher
-            self.alg.get_policy().obs_normalizer.until = 0
-            self.alg.symmetry = FullTeacher(self.alg.symmetry, train_cfg["teacher_actor"], device, env.unwrapped)
-            print("[M3] V30 full V27 teacher + directed stepping + vibration rejection")
-        elif self.v28:
-            from ..versions.precision_v28 import SelectiveTeacher
-            self.alg.get_policy().obs_normalizer.until = 0
-            self.alg.symmetry = SelectiveTeacher(self.alg.symmetry, train_cfg["teacher_actor"], device, env.unwrapped)
-            version = "V29" if "level_motion" in env.unwrapped.cfg.rewards else "V28"
-            print(f"[M3] {version} PPO + selective V27 distillation, verified wheel clearance")
-        elif "backward_posture" in env.unwrapped.cfg.rewards:
-            from .anchor import RetainOriginal
-            source = train_cfg.get("teacher_actor")
-            if not source:
-                raise ValueError("V26 requires --agent.teacher-actor")
-            self.alg.get_policy().obs_normalizer.until = 0
-            self.alg.symmetry = RetainOriginal(self.alg.symmetry, source, device)
-            print(f"[M3] V26 PPO, original actor anchor {source}")
-        elif "landed_stride" in env.unwrapped.cfg.rewards:
-            if train_cfg.get("initial_actor") or train_cfg.get("resume"):
-                self.alg.get_policy().obs_normalizer.until = 0
-            version = "V25" if "maneuver_onset" in env.unwrapped.cfg.rewards else "V21"
-            print(f"[M3] {version} PPO, no teacher or motor overrides")
-        elif "maneuver_accuracy" in env.unwrapped.cfg.rewards:
-            from .balance import RetainManeuvers
-            source = train_cfg.get("initial_actor")
-            if not source:
-                raise ValueError("V18 requires a reference via --agent.initial-actor")
-            self.alg.get_policy().obs_normalizer.until = 0
-            self.alg.symmetry = RetainManeuvers(self.alg.symmetry, source, device)
-            print("[M3] V18 frozen actor normalization, maneuver teacher", source)
+            self.alg.symmetry = spec.teacher(self.alg.symmetry, source, device, env.unwrapped)
+            if spec.adapt is not None:
+                spec.adapt(self.alg)
+            print(f"[M3] V{self.version} teacher={spec.teacher.__name__}, zero_wheel_init={zero_wheels}")
 
     def save(self, path, infos=None):
-        if self.v28:
-            from ...runtime.deploy.sensor_filter import PROFILE
-            infos = {**(infos or {}), "velocity_profile": PROFILE}
+        if self.version in (31,32,33):
+            infos = {**(infos or {}), "m3_version": self.version, "lateral_handover": self.lateral_handover}
         super().save(path, infos)
-        if self.v30:
-            from ..versions.precision_v30 import validate_checkpoint
-            validate_checkpoint(path)
+        if self.version in (32,33):
+            from ...scripts.select_model import enqueue
+            try:
+                enqueue(path)
+            except OSError as exc:
+                print(f"[M3] CPU validation could not start for {path}: {exc}", flush=True)
 
 
 def servo_spec():
@@ -192,7 +163,7 @@ def precision_env(cfg, play):
         from .transfer import configure_handover
         configure_handover(cfg)
     else:
-        cfg.commands[COMMAND].__class__ = PrecisionCfg
+        cfg.commands[COMMAND] = typed(PrecisionCfg, cfg.commands[COMMAND])
         # linear_tracking updates all four swing histories once per step.
         for name in ("linear_tracking", "step_clearance"):
             reward = cfg.rewards[name]

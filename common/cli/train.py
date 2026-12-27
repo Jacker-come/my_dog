@@ -26,18 +26,22 @@ def main() -> None:
         module = training_cli(task_name)
         if module is not None:
             options, configure = module.prepare_training(task_name, options)
-            sys.argv = [sys.argv[0], task_name, *options]
     task, options = tyro.cli(
         tyro.extras.literal_type_from_choices(TASKS),
+        args=[task_name, *options],  # Keep version flags in sys.argv for source snapshots.
         add_help=False,
         return_unknown_args=True,
         config=mjlab.TYRO_FLAGS,
     )
     log_root = ROOT / "logs" / package_for_task(task)
+    defaults = replace(TrainConfig.from_task(task), log_root=str(log_root))
+    factory = getattr(configure, "env_factory", None)
+    if factory is not None:
+        defaults = replace(defaults, env=factory())
     cfg = tyro.cli(
         TrainConfig,
         args=options,
-        default=replace(TrainConfig.from_task(task), log_root=str(log_root)),
+        default=defaults,
         prog=f"{sys.argv[0]} {task}",
         config=mjlab.TYRO_FLAGS,
     )

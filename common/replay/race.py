@@ -80,7 +80,7 @@ class RaceReplay:
         ranges = term.cfg.ranges
         ranges.lin_vel_x = ranges.lin_vel_y = ranges.ang_vel_z = (0.,0.)
         if self.control is not None:
-            from replay_control import write_velocity
+            from common.replay.replay_control import write_velocity
             write_velocity(self.control.path,(0.,0.,0.))
             self.control.velocity = (0.,0.,0.)
             self.control._next_read = 0.

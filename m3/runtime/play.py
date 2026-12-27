@@ -72,8 +72,9 @@ def main() -> None:
         from .deploy.policy import Actor
         from .deploy.sensor_filter import PROFILE
         actor = Actor(args.checkpoint_file).to(args.device)
+        cfg.lateral_handover = actor.lateral_handover
         if actor.profile == PROFILE:
-            from ..rl.versions.precision_v28 import configure_velocity
+            from ..rl.training.sensor import configure_velocity
             configure_velocity(cfg)
     race_spawn = args.spawn if args.stairs_start == "race" else None
     if race_spawn is not None:
@@ -99,7 +100,7 @@ def main() -> None:
         race = RaceReplay(env, race_spawn)
     try:
         if os.environ.get("ROBOT_REPLAY_COMMAND_FILE"):
-            from replay_control import ReplayControl
+            from common.replay.replay_control import ReplayControl
 
             term = env.command_manager.get_term(COMMAND)
             command_filter = term.apply_replay_target
@@ -155,13 +156,29 @@ def main() -> None:
             from common.replay.tracking import VelocityTrace
 
             trace = VelocityTrace(args.checkpoint_file, "replay")
+            from common.replay.path_trace import PathTrace
+            path_trace = PathTrace()
+            robot = env.scene["robot"]
+            if hybrid:
+                from ..spec.constants import WHEEL_JOINTS
+                wheel_ids,_ = robot.find_joints(WHEEL_JOINTS,preserve_order=True)
             step = wrapped.step
 
             def tracked_step(actions):
                 request = term.request.clone()
                 transition = step(actions)
                 if not transition[2][0]:
-                    trace.record(env.scene["robot"].data, request)
+                    data = robot.data
+                    trace.record(data, request)
+                    if hybrid and trace.step % 2 == 0:
+                        g = data.projected_gravity_b[0]
+                        sample = torch.cat((request[0],data.root_link_pos_w[0,:2],
+                            data.heading_w[:1],torch.stack((torch.atan2(-g[1],-g[2]),g[0].clamp(-1,1).asin())),
+                            data.joint_vel[0,wheel_ids],data.joint_vel_target[0,wheel_ids])).tolist()
+                        path_trace.record(trace.actual,trace.step,sample[:3],sample[3:5],
+                                          *sample[5:8],sample[8:12],sample[12:])
+                else:
+                    path_trace.reset()
                 return transition
 
             wrapped.step = tracked_step

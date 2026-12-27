@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-import m3.rl.versions.precision_v31 as v31
+import m3.rl.versions.shuffle as v31
 
 
 class _FakeEnv:
@@ -35,21 +35,21 @@ def _state_for(cmd):
     v31.contact_observation = lambda _env: torch.ones(env.num_envs, 4)
     v31.turn_threshold = lambda _env: 0.08
     try:
-        env.v31_state = v31.V31State(env)
-        env.v31_state.tick = env.common_step_counter - 1
-        env.v31_state.update(env)
+        env.shuffle_state = v31.ShuffleState(env)
+        env.shuffle_state.tick = env.common_step_counter - 1
+        env.shuffle_state.update(env)
         return env
     finally:
         v31.requested_command, v31._mask, v31.contact_observation, v31.turn_threshold = old
 
 
 def test_masks_without_lift():
-    s = _state_for((0.0, 0.3, 0.0)).v31_state
+    s = _state_for((0.0, 0.3, 0.0)).shuffle_state
     assert bool(s.lateral) and not bool(s.turn) and bool(s.flat)
     assert not s.ground.eq(False).any()
-    s = _state_for((0.0, 0.0, 0.6)).v31_state
+    s = _state_for((0.0, 0.0, 0.6)).shuffle_state
     assert bool(s.turn) and not bool(s.lateral)
-    s = _state_for((0.3, 0.0, 0.0)).v31_state
+    s = _state_for((0.3, 0.0, 0.0)).shuffle_state
     assert bool(s.straight) and not bool(s.lateral)
     print('ground-contact lateral/turn/straight masks PASS')
 
@@ -61,17 +61,17 @@ def test_wheel_quiet_and_reliance():
     env.wheels.policy_action[:] = 2.0
     assert float(v31._wheel_quiet(env).max()) < 0.01
 
-    env.v31_state = SimpleNamespace(
+    env.shuffle_state = SimpleNamespace(
         tick=env.common_step_counter, flat=torch.tensor([True]),
         lateral=torch.tensor([True]), turn=torch.tensor([False]),
         ground=torch.ones(1, 4, dtype=torch.bool),
     )
     env.wheels.policy_action[:] = 0.8
-    rely = v31.v31_wheel_reliance(env)
+    rely = v31.wheel_reliance(env)
     assert float(rely) > 0.5, rely
-    env.v31_state.lateral = torch.tensor([False])
-    env.v31_state.turn = torch.tensor([False])
-    assert float(v31.v31_wheel_reliance(env)) == 0.0
+    env.shuffle_state.lateral = torch.tensor([False])
+    env.shuffle_state.turn = torch.tensor([False])
+    assert float(v31.wheel_reliance(env)) == 0.0
     print('wheel-quiet gate and lateral/turn wheel reliance PASS')
 
 

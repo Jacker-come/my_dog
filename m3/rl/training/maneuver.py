@@ -1,4 +1,5 @@
 """V14 flat-ground braking and pivot training. No map information in commands."""
+from .factory import typed
 from dataclasses import dataclass
 import torch
 from mjlab.managers import RewardTermCfg
@@ -142,7 +143,7 @@ def pivot(env):
 def maneuver_env(cfg, play):
     cfg = configure(cfg, play)
     command = cfg.commands[COMMAND]
-    command.__class__ = ReplayCfg if play else JoystickCfg
+    command = cfg.commands[COMMAND] = typed(ReplayCfg if play else JoystickCfg, command)
     command.turn_threshold = TURN
     if not play:
         cfg.rewards["brake_distance"] = RewardTermCfg(func=braking, weight=-.95)
