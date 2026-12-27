@@ -1,4 +1,34 @@
-# V12 Jetson 文件回放
+# M3 Jetson 实机基线 V33 R65
+
+当前项目默认配置对应这台 M3。后髋向外展开时，左后原始读数减小，右后增大。两个后髋的方向均为 -1。固定 USB 路径及电机顺序见 `m3/config/base.yaml`。更换接线、驱动器或机器人后需要重新核对。
+
+## 从项目根目录重建
+
+使用项目的 Python 3.12 环境，离线验证依赖见 `pyproject.toml` 的 `deploy`。生成目录必须为新目录。下面的命令仅生成文件和模拟发包。
+
+```bash
+P=../unitree_rl_mjlab/.venv/bin/python
+D=build/M3_V33_R65_Deploy
+"$P" m3/scripts/deploy_pack/build_r65.py "$D"
+"$P" m3/tests/check_r65.py "$D"
+```
+
+模型、含归一化的 ONNX 和校验信息位于 `m3/models/r65/`。65 表示离线微调强度百分比。该 PT 只保存推理权重和元数据，继续 PPO 训练需另用完整训练检查点。构建不读取训练日志，校验覆盖两种模型和完整的电机映射。切勿为通过校验直接替换哈希。
+
+## 在现有 Jetson 上验证新目录
+
+保留已验证的 `~/M3_V33_R65_Deploy`。将整个新包传到另一个空目录。进入新目录后执行以下命令。机载的达妙驱动库、ONNX Runtime 及 ARM64 MuJoCo 属于机器环境，构建包不包含它们。
+
+```bash
+sha256sum --quiet -c MANIFEST &&
+cp -a ~/M3_V33_R65_Deploy/shadow/lib shadow/ &&
+./start_real.sh &&
+python3 -B shadow/shadow.py
+```
+
+默认启动只模拟发包。架空时可能因支撑不足无法进入 RL。电机超时寄存器原始值为 0，不能据此判定断联会自动失能。旧版资料如下。
+
+## V12 Jetson 文件回放
 
 运行位置为 Jetson 的 ~/M3_V12_Deploy/shadow。默认只读取文件和打印结果，不打开串口、不连接 ROS、不启动电机。单独的 check_wheels.py 不属于这个离线包。
 

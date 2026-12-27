@@ -51,6 +51,9 @@ class Actor:
         self.profile = meta.get('velocity_profile', 'raw')
         require(self.profile == self.cfg.get('velocity_profile','raw'), 'velocity filter mismatch')
         self.task = meta.get("task", "M3-Blind")
+        self.lateral_handover = float(meta.get("lateral_handover",1.))
+        if not .55 <= self.lateral_handover <= 1.:
+            raise ValueError("invalid lateral handover duration")
         self.turn_threshold = float(meta.get('turn_threshold', TURN_THRESHOLD))
         require(self.turn_threshold == self.cfg['turn_threshold'], 'model and mapping turn thresholds differ')
         require(meta['action_order']==','.join(ACTION_NAMES) and meta['joint_observation_order']==','.join(JOINTS)

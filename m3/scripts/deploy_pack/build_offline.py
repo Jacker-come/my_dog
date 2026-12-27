@@ -33,9 +33,11 @@ def main():
     actor = Actor(args.checkpoint)
     contract = dict(velocity_profile=actor.profile, checkpoint=args.checkpoint.name, motors=rows, default=DEFAULT.tolist(),
                     period=STEP_PERIOD, turn_threshold=actor.turn_threshold, dt=DT*SUBSTEPS)
+    if "profile" in cfg:
+        contract["profile"] = cfg["profile"]
     dest = args.dest
     dest.mkdir(exist_ok=True,parents=True)
-    (dest/"mapping.json").write_text(json.dumps(contract,indent=2))
+    (dest/"mapping.json").write_text(json.dumps(contract,indent=2) + "\n")
     shutil.copyfile(ROOT/"m3/runtime/deploy/jetson/verify_offline.py",dest/"verify_offline.py")
     torch.set_num_threads(1)
     sim = Scene(True)
@@ -52,6 +54,7 @@ def main():
         return action
 
     capture.turn_threshold = actor.turn_threshold
+    capture.lateral_handover = actor.lateral_handover
     capture.profile = actor.profile
     capture.task = actor.task
     ctrl = Controller(sim, capture)

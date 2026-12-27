@@ -49,6 +49,7 @@ class Controller:
             self.last = np.zeros(16)
         if state == State.RL:
             self.await_motion = True
+            self.duration = RISE_SECONDS
             self.target = DEFAULT.copy()
             self.filtered = self.target.copy()
             self.goal = self.target.copy()
@@ -157,7 +158,9 @@ class Controller:
                 return
             self.await_motion = False
             self.motion_start = self.elapsed
-        u = curve((self.elapsed-self.motion_start) / RISE_SECONDS)
+            side = abs(self.command[0]) <= .001 and abs(self.command[2]) <= .001
+            self.duration = getattr(self.actor,"lateral_handover",RISE_SECONDS) if side else RISE_SECONDS
+        u = curve((self.elapsed-self.motion_start) / self.duration)
         # Preserve the loaded PD target: starting from measured angles drops support torque.
         previous_target = self.target
         motor = act[TO_MOTOR]

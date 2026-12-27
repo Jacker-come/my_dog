@@ -278,7 +278,24 @@ class Output(Feedback):
         self.last_target=q
         self.state.update(self.next_frame(),DT)
 
+def check_motor_map(cfg):
+    profile = cfg.get("profile")
+    require(profile in (None, "rear_hip_candidate", "m3_rear_outward_minus_plus"), "unknown motor profile")
+    rear = profile is not None
+    if profile == "rear_hip_candidate":
+        require(cfg.get("simulation_only") is True, "offline mapping only")
+    # Independent oracle for the two physical rear hip slots.
+    expected_signs = [-1 if (j % 4 and (j // 4) % 2) or (rear and j in (8,12)) else 1
+                      for j in range(16)]
+    require([r["sign"] for r in cfg["motors"]] == expected_signs, "motor sign mismatch")
+    expected_names = [f"{leg}_{joint}_joint" for leg in ("FL","FR","RL","RR")
+                      for joint in ("hip","thigh","calf","foot")]
+    require([r["name"] for r in cfg["motors"]] == expected_names, "motor slot mismatch")
+    return expected_signs
+
+
 def check(actor):
+    expected_signs = check_motor_map(actor.cfg)
     for name in ('flat','stairs','ramp','turn'):
         with np.load(ROOT/(name+'.npz')) as f:
             raw,trace,expected=f['raw'],f['trace'],f['predictions']
@@ -293,7 +310,7 @@ def check(actor):
             for j,frame in enumerate(frames):
                 n=int.from_bytes(frame,'big')
                 leg,axis=divmod(j,4)
-                sign=-1 if leg%2 and axis else 1
+                sign=expected_signs[j]
                 if axis==3:
                     require(abs(((n>>36)&4095)*400/4095-200-sign*w[leg])<.098,'wheel order')
                 else:
@@ -558,6 +575,9 @@ def main():
     args=parser.parse_args()
     actor=Actor(BASE/'offline')
     contract=deploy_contract()
+    check_motor_map(actor.cfg)
+    require(contract.get("profile") == actor.cfg.get("profile")
+            or actor.cfg.get("simulation_only") is True, "drive profile mismatch")
     require(actor.cfg['checkpoint']==contract['checkpoint'],'wrong checkpoint')
     require(contract.get('task') is None or actor.task==contract['task'],'wrong task')
     require(contract.get('turn_threshold') is None or actor.turn_threshold==contract['turn_threshold'],'wrong turn threshold')
@@ -565,6 +585,8 @@ def main():
     with ExitStack() as stack:
         if args.pad: return pad_test(stack)
         if not (args.inspect or args.operate): return check(actor)
+        require(not actor.cfg.get("simulation_only") and
+                actor.cfg.get("profile") != "rear_hip_candidate", "offline mapping only")
         dev=Drives(stack,actor.cfg)
         inspect(dev)
         if args.inspect: return

@@ -13,6 +13,10 @@ class Actor(nn.Module):
         super().__init__()
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
         info = checkpoint.get("infos") or {}
+        self.version = info.get("m3_version")
+        self.lateral_handover = float(info.get("lateral_handover",1.))
+        if not .55 <= self.lateral_handover <= 1.:
+            raise ValueError("invalid lateral handover duration")
         self.turn_threshold = info.get("turn_threshold", TURN_THRESHOLD)
         self.profile = info.get("velocity_profile", "raw")
         self.task = info.get("m3_task", "M3-Blind")

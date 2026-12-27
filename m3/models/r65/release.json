@@ -1,0 +1,13 @@
+{
+  "label": "M3 V33 R65",
+  "checkpoint": "model_65.pt",
+  "profile": "m3_rear_outward_minus_plus",
+  "task": "M3-Precision",
+  "turn_threshold": 0.08,
+  "confirm": "M3-R65",
+  "sha256": {
+    "model_65.pt": "3906b0e8ce40bda70761b5e3480a70d61745ddf7d19ccc35cc1c7daeae979efd",
+    "policy.onnx": "d4faf6151d004c4aeeb7a7f8496df1db07a5b56da02d7c3432abef2647137c0d",
+    "mapping.json": "8a0847f0188d3d49812170d89462a25f84b629e130188e812589de8368330e02"
+  }
+}

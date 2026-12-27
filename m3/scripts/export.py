@@ -29,6 +29,7 @@ def main():
                       output_names=["actions"], opset_version=17, dynamo=False)
     model = onnx.load_model_from_string(buf.getvalue())
     onnx.helper.set_model_props(model, {
+        "lateral_handover": str(actor.lateral_handover),
         "velocity_profile": actor.profile, "task": actor.task, "turn_threshold": str(actor.turn_threshold), "history": "5 frames per term, oldest first",
         "action_order": ",".join(ACTION_NAMES), "joint_observation_order": ",".join(JOINTS),
         "normalization": "embedded", "control_dt": "0.02",

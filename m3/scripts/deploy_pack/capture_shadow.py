@@ -43,6 +43,7 @@ def capture(net, sim, cfg, spawn, plan, dest):
     predict.profile = net.profile
     predict.task = net.task
     predict.turn_threshold = net.turn_threshold
+    predict.lateral_handover = net.lateral_handover
     ctrl = Controller(sim, predict, spawn)
     for key, duration, cmd in plan:
         if key:
