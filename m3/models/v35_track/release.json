@@ -1,0 +1,18 @@
+{
+  "label": "M3 V35 Track",
+  "checkpoint": "model_13.pt",
+  "profile": "m3_rear_outward_minus_plus",
+  "task": "M3-Precision",
+  "turn_threshold": 0.08,
+  "confirm": "M3-V35T",
+  "sha256": {
+    "model_13.pt": "4530dffe7fde68b88bb429ce5e86c7769bfe7ca608c1d02b7dea47d7242ec6e6",
+    "policy.onnx": "5e0d00092584d1d119e0dd15ec5428062f236e573d0ac639344c5da788445b86",
+    "mapping.json": "7e5e3f591658af84c57f6bcef2616da5f59659d2e62e126e482e3dfdd778b2aa"
+  },
+  "source": {
+    "candidate": "ref3/model_13.pt",
+    "base": "logs/m3/precision/2026-12-27_23-22-25_m3_v35_line47_d/model_12.pt",
+    "method": "turn-teacher + lateral-scale distillation (mlp.6 leg rows), refine_v35 --line (mlp.4.weight)"
+  }
+}

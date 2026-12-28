@@ -2,6 +2,19 @@
 
 当前项目默认配置对应这台 M3。后髋向外展开时，左后原始读数减小，右后增大。两个后髋的方向均为 -1。固定 USB 路径及电机顺序见 `m3/config/base.yaml`。更换接线、驱动器或机器人后需要重新核对。
 
+## M3 V35 Track 部署包（速度跟踪与漂移修正）
+
+在 R65 的电机映射（后髋 -1、固定 USB by-path、CAN ID）不变的前提下，只替换推理模型。相对 V33 R65 / V35 line47_d：平地横移与转向速度更接近指令、长距离横移漂移从最差 48 cm 降到 12.6 cm，楼梯保持通过。模型与契约在 `m3/models/v35_track/`，确认词 `M3-V35T`。
+
+```bash
+P=../unitree_rl_mjlab/.venv/bin/python
+D=build/M3_V35_Track_Deploy
+"$P" m3/scripts/deploy_pack/build_release.py m3/models/v35_track "$D"
+"$P" m3/tests/check_release.py "$D"
+```
+
+校验工具 `check_release.py` 通用（与 `check_r65.py` 相同步骤：MANIFEST、离线 verifier、故障测试、16 轴单轴反转拒绝、四场景模拟发包）。传到 Jetson 时同样需要 `cp -a ~/M3_V33_R65_Deploy/shadow/lib shadow/` 补齐机载 ARM64 MuJoCo 库。
+
 ## 从项目根目录重建
 
 使用项目的 Python 3.12 环境，离线验证依赖见 `pyproject.toml` 的 `deploy`。生成目录必须为新目录。下面的命令仅生成文件和模拟发包。
